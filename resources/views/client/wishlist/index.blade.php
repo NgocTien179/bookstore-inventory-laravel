@@ -99,14 +99,19 @@
                     }
                     $gia_sau_giam = $gia_goc * (100 - $phan_tram_giam) / 100;
 
-                    // LOGIC TÌM ẢNH TRONG STORAGE
-                    $extensions = ['webp', 'jpg', 'png', 'jpeg'];
-                    $anh_hien_thi = 'images/no-image.jpg'; 
+                    // LOGIC TÌM ẢNH: ưu tiên link_images trong DB, sau đó mới fallback storage
+                    $rawImg = $la_bo_sach ? ($item->s_img ?? null) : ($item->b_img ?? null);
+                    if (!empty($rawImg) && str_starts_with($rawImg, 'http')) {
+                        $anh_hien_thi = $rawImg;
+                    } else {
+                        $extensions = ['webp', 'jpg', 'png', 'jpeg'];
+                        $anh_hien_thi = $rawImg ?: 'images/no-image.jpg';
 
-                    foreach ($extensions as $ext) {
-                        if (file_exists(storage_path("app/public/image/{$fileNameBase}.{$ext}"))) {
-                            $anh_hien_thi = "storage/image/{$fileNameBase}.{$ext}";
-                            break;
+                        foreach ($extensions as $ext) {
+                            if (file_exists(storage_path("app/public/image/{$fileNameBase}.{$ext}"))) {
+                                $anh_hien_thi = "storage/image/{$fileNameBase}.{$ext}";
+                                break;
+                            }
                         }
                     }
                 @endphp

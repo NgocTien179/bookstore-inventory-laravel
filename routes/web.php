@@ -28,6 +28,7 @@ Route::middleware('auth')->group(function () {
     // Cart
     Route::prefix('client/cart')->group(function () {
         Route::get('/', [CartController::class, 'index'])->name('cart.index');
+        Route::post('/apply-coupon', [CartController::class, 'applyCoupon'])->name('cart.apply_coupon');
         Route::get('/remove-coupon', [CartController::class, 'removeCoupon'])->name('cart.remove_coupon');
         Route::post('/add', [CartController::class, 'add'])->name('cart.add');
         Route::post('/update', [CartController::class, 'update'])->name('cart.update');
@@ -66,7 +67,8 @@ Route::middleware('auth')->group(function () {
 
 // Public Book Routes
 Route::get('/books', [BookController::class, 'index']);
-Route::get('/books/{id}', [BookController::class, 'show']);
+Route::get('/books/{id}', [BookController::class, 'show'])->name('books.show');
+Route::post('/books/{id}/review', [BookController::class, 'storeReview'])->middleware('auth')->name('books.review');
 Route::get('/book-set/{id}', [BookSetController::class, 'detail']);
 Route::get('/search', [SearchController::class, 'index']);
 

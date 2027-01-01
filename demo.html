@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Store — Bản Demo Đầy Đủ (Standalone)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --brand-dark: #0f172a;
+            --brand-primary: #4f46e5;
+            --brand-primary-hover: #4338ca;
+            --brand-accent: #ef4444;
+            --surface-bg: #f8f7f4;
+            --border-subtle: #e9e7e0;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+        body {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--surface-bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-top: 76px;
+        }
+        body.admin-mode { padding-top: 0; background: #f4f6fa; }
+        .store-navbar {
+            background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            box-shadow: 0 2px 12px rgba(15,23,42,0.04);
+            padding: 12px 0;
+        }
+        .brand-logo-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #fff; display: inline-flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(79,70,229,0.25);
+        }
+        .store-navbar .nav-link {
+            color: var(--text-main); font-weight: 500; font-size: 0.92rem;
+            padding: 8px 13px !important; border-radius: 10px; cursor: pointer;
+        }
+        .store-navbar .nav-link:hover, .store-navbar .nav-link.active {
+            color: var(--brand-primary); background: #eef2ff;
+        }
+        .search-bar-wrap { position: relative; width: 250px; }
+        .search-bar-wrap input {
+            width: 100%; border-radius: 999px; border: 1px solid #e2e8f0;
+            background: #f8fafc; padding: 8px 40px 8px 16px; font-size: 0.88rem;
+        }
+        .search-bar-wrap input:focus { outline: none; background: #fff; border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+        .search-bar-wrap button {
+            position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+            border: none; background: var(--brand-primary); color: #fff;
+            width: 30px; height: 30px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 0.8rem;
+        }
+        .book-card {
+            background: #fff; border: 1px solid var(--border-subtle); border-radius: 16px;
+            overflow: hidden; transition: all 0.22s ease; height: 100%;
+            display: flex; flex-direction: column; position: relative;
+        }
+        .book-card:hover { transform: translateY(-5px); box-shadow: 0 14px 30px rgba(15,23,42,0.08); }
+        .book-cover-wrap {
+            background: #f4f4f1; padding: 18px; height: 220px;
+            display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+        }
+        .book-cover-wrap img { max-height: 100%; max-width: 100%; object-fit: contain; transition: transform 0.3s ease; filter: drop-shadow(0 6px 12px rgba(15,23,42,0.12)); }
+        .book-card:hover .book-cover-wrap img { transform: scale(1.04); }
+        .book-discount-badge {
+            position: absolute; top: 12px; left: 12px; background: var(--brand-accent); color: #fff;
+            font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+        }
+        .book-wishlist-btn {
+            position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%;
+            background: rgba(255,255,255,0.92); color: #ef4444; border: none;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(15,23,42,0.1);
+        }
+        .book-wishlist-btn.is-fav, .book-wishlist-btn:hover { background: #ef4444; color: #fff; }
+        .book-quick-actions {
+            position: absolute; left: 12px; right: 12px; bottom: 12px;
+            display: flex; justify-content: center; opacity: 0; transform: translateY(10px);
+            transition: all 0.22s ease; z-index: 5;
+        }
+        .book-card:hover .book-quick-actions { opacity: 1; transform: translateY(0); }
+        .btn-quick-action {
+            background: rgba(15,23,42,0.88); color: #fff; border: none; border-radius: 999px;
+            padding: 7px 14px; font-size: 0.78rem; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-quick-action:hover { background: var(--brand-primary); color: #fff; }
+        .book-body { padding: 16px; display: flex; flex-direction: column; flex: 1; }
+        .book-title {
+            font-size: 0.95rem; font-weight: 600; color: var(--brand-dark); line-height: 1.4;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; min-height: 2.66rem; margin-bottom: 4px; cursor: pointer;
+        }
+        .book-title:hover { color: var(--brand-primary); }
+        .book-author { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .book-price-now { font-size: 1.05rem; font-weight: 700; color: var(--brand-accent); }
+        .book-price-old { font-size: 0.8rem; color: #94a3b8; text-decoration: line-through; }
+        .filter-pill {
+            display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 999px;
+            font-size: 0.86rem; font-weight: 500; color: var(--text-main); background: #fff;
+            border: 1px solid var(--border-subtle); cursor: pointer;
+        }
+        .filter-pill.active { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+        .bookstore-pagination { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 32px; }
+        .bookstore-pagination-list {
+            display: flex; align-items: center; gap: 6px; list-style: none; padding: 6px; margin: 0;
+            background: #fff; border: 1px solid var(--border-subtle); border-radius: 999px;
+            box-shadow: 0 4px 16px rgba(15,23,42,0.05);
+        }
+        .bookstore-page-link {
+            min-width: 38px; height: 38px; padding: 0 12px; border-radius: 999px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.88rem; font-weight: 600; color: var(--text-main); border: none; background: transparent; cursor: pointer;
+        }
+        .bookstore-page-link:hover:not(:disabled):not(.is-active) { background: #eef2ff; color: var(--brand-primary); }
+        .bookstore-page-link.is-active { background: var(--brand-primary); color: #fff; }
+        .bookstore-page-link:disabled { color: #cbd5e1; cursor: not-allowed; }
+        .qty-stepper { display: inline-flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #fff; }
+        .qty-stepper button { width: 36px; height: 36px; border: none; background: #f8fafc; font-weight: 700; }
+        .qty-stepper input { width: 48px; height: 36px; border: none; border-left: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; text-align: center; font-weight: 600; }
+        .auth-inline-msg { font-size: 0.75rem; line-height: 1.4; color: #dc2626 !important; margin-top: 4px; }
+        .btn-primary { background: var(--brand-primary); border-color: var(--brand-primary); }
+        .btn-primary:hover { background: var(--brand-primary-hover); border-color: var(--brand-primary-hover); }
+        .store-footer { background: var(--brand-dark); color: #cbd5e1; margin-top: auto; padding: 36px 0 20px; font-size: 0.9rem; }
+        /* Admin */
+        .admin-sidebar {
+            position: fixed; top: 0; left: 0; bottom: 0; width: 256px; background: #0f172a;
+            color: #cbd5e1; display: flex; flex-direction: column; z-index: 1040; overflow-y: auto;
+        }
+        .admin-main { margin-left: 256px; min-height: 100vh; display: flex; flex-direction: column; }
+        .sidebar-section-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-weight: 700; padding: 10px 12px 4px; }
+        .sidebar-link {
+            display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 10px;
+            color: #cbd5e1; text-decoration: none; font-size: 0.88rem; font-weight: 500;
+            margin-bottom: 3px; border: none; background: transparent; width: 100%; text-align: left; cursor: pointer;
+        }
+        .sidebar-link:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .sidebar-link.active { background: #4f46e5; color: #fff; }
+        .admin-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; box-shadow: 0 2px 10px rgba(15,23,42,0.03); }
+        .toast-container-custom { position: fixed; top: 84px; right: 20px; z-index: 2000; max-width: 340px; }
+        @media (max-width: 991.98px) {
+            .admin-sidebar { position: static; width: 100%; }
+            .admin-main { margin-left: 0; }
+            .search-bar-wrap { width: 100%; margin: 8px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="toast-container-custom" id="toastArea"></div>
+<div id="appRoot"></div>
+
+<!-- Quick View Modal -->
+<div class="modal fade" id="quickViewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden" id="qvModalContent"></div>
+    </div>
+</div>
+
+<!-- Lightbox Zoom Modal -->
+<div class="modal fade" id="zoomModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-transparent border-0 text-center">
+            <img id="zoomModalImg" src="" class="img-fluid rounded-3 shadow-lg mx-auto" style="max-height:85vh;">
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ===================== SEED DATA =====================
+const DEFAULT_DB = {
+    categories: [
+        { category_id: 1, category_name: "Sách tâm lý - kỹ năng" },
+        { category_id: 2, category_name: "Sách thiếu nhi" },
+        { category_id: 3, category_name: "Sách giáo khoa" },
+        { category_id: 4, category_name: "Sách văn học" },
+        { category_id: 5, category_name: "Sách kinh tế" },
+        { category_id: 6, category_name: "Sách nấu ăn" }
+    ],
+    coupons: [
+        { code: "WELCOME2025", discount: 20, status: "active" },
+        { code: "BLACKFRIDAY", discount: 30, status: "active" },
+        { code: "SALE12_12", discount: 12, status: "active" },
+        { code: "NEWYEAR25", discount: 50000, status: "active" }
+    ],
+    books: [
+        { book_id: 1, title: "Đắc Nhân Tâm", author: "Dale Carnegie", category_id: 1, price: 120000, discount: 20, description: "Sách giao tiếp kinh điển giúp cải thiện quan hệ và nghệ thuật thu phục lòng người.", link_images: "https://firstnews.vn/upload/products/original/-1726817123.jpg", sold_quantity: 3502, stock: 85 },
+        { book_id: 2, title: "7 Thói Quen Hiệu Quả", author: "Stephen R. Covey", category_id: 1, price: 150000, discount: 15, description: "Xây dựng 7 thói quen nền tảng để thành công bền vững trong công việc và cuộc sống.", link_images: "https://cdn1.fahasa.com/media/catalog/product/7/h/7h_700x650_bia1.png", sold_quantity: 2870, stock: 120 },
+        { book_id: 3, title: "Tư Duy Nhanh Và Chậm", author: "Daniel Kahneman", category_id: 1, price: 180000, discount: 10, description: "Khám phá hai hệ thống tư duy và cơ chế ra quyết định của bộ não con người.", link_images: "https://bizweb.dktcdn.net/thumb/grande/100/197/269/products/462558750-1083111936819329-1957541486232979466-n.png?v=1730363480047", sold_quantity: 1940, stock: 64 },
+        { book_id: 4, title: "Sức Mạnh Của Thói Quen", author: "Charles Duhigg", category_id: 1, price: 140000, discount: 25, description: "Làm rõ vòng lặp thói quen và cách thay đổi hành vi hiệu quả.", link_images: "https://bizweb.dktcdn.net/thumb/1024x1024/100/197/269/products/z4105964911654-5e5a35259898ca70607286170319aa65.jpg?v=1676275362800", sold_quantity: 2600, stock: 95 },
+        { book_id: 5, title: "Dám Bị Ghét", author: "Kishimi Ichiro", category_id: 1, price: 130000, discount: 20, description: "Triết lý Adler giúp giải phóng bản thân khỏi áp lực xã hội.", link_images: "https://cdn1.fahasa.com/media/catalog/product/8/9/8935235215283_1.jpg", sold_quantity: 2202, stock: 110 },
+        { book_id: 6, title: "Nghệ Thuật Tinh Tế Của Việc Đếch Quan Tâm", author: "Mark Manson", category_id: 1, price: 150000, discount: 18, description: "Sống tối giản cảm xúc, tập trung vào điều thực sự quan trọng.", link_images: "https://cdn1.fahasa.com/media/catalog/product/8/9/8935095632077---copy.jpg", sold_quantity: 3100, stock: 72 },
+        { book_id: 7, title: "Tâm Lý Học Hài Hước", author: "Richard Wiseman", category_id: 1, price: 125000, discount: 10, description: "Những thí nghiệm tâm lý thú vị trong cuộc sống hàng ngày.", link_images: "https://product.hstatic.net/200000900535/product/499601302_tam-ly-hoc-hai-huoc-2_c0ec0e76b2ad46e8a058877bdc02c796.jpg", sold_quantity: 940, stock: 8 },
+        { book_id: 8, title: "Hiểu Về Trái Tim", author: "Minh Niệm", category_id: 4, price: 160000, discount: 15, description: "Chia sẻ sâu sắc về chữa lành cảm xúc và sống tỉnh thức.", link_images: "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1473045794i/13640125.jpg", sold_quantity: 1800, stock: 88 },
+        { book_id: 9, title: "Tôi Tự Học", author: "Thu Giang Nguyễn Duy Cần", category_id: 1, price: 100000, discount: 0, description: "Phương pháp tự học và rèn luyện tư duy độc lập.", link_images: "https://www.nxbtre.com.vn/Images/Book/NXBTreStoryFull_21172011_111729.jpg", sold_quantity: 2100, stock: 50 },
+        { book_id: 10, title: "Đừng Lựa Chọn An Nhàn Khi Còn Trẻ", author: "Cảnh Thiên", category_id: 1, price: 110000, discount: 10, description: "Truyền cảm hứng vượt qua vùng an toàn của tuổi trẻ.", link_images: "https://cdn1.fahasa.com/media/catalog/product/d/u/dung_lua_chon_an_nhan_khi_con_tre_tai_ban_.jpg", sold_quantity: 1600, stock: 63 },
+        { book_id: 11, title: "Thay Đổi Cuộc Sống Với Nhân Số Học", author: "David A. Phillips", category_id: 5, price: 160000, discount: 15, description: "Giải mã nhân số học và ứng dụng vào định hướng cuộc sống.", link_images: "https://ebookvie.com/wp-content/uploads/2023/12/Thay-Doi-Cuoc-Song-Voi-Nhan-So-Hoc.jpg", sold_quantity: 1450, stock: 77 },
+        { book_id: 12, title: "Sống Tối Giản Của Người Nhật", author: "Fumio Sasaki", category_id: 1, price: 120000, discount: 5, description: "Phương pháp tối giản giúp giảm áp lực tinh thần.", link_images: "https://cdn.hstatic.net/products/200000900535/loi_song_toi_gian_cua_nguoi_nhat_-_bia_1__tb_2025__93f9f9855b114093b404bf145e0be656.jpg", sold_quantity: 1320, stock: 6 },
+        { book_id: 13, title: "Bạn Đắt Giá Bao Nhiêu", author: "Vãn Tình", category_id: 4, price: 125000, discount: 8, description: "Bài học về giá trị bản thân và sự độc lập trong cuộc sống.", link_images: "https://cdn1.fahasa.com/media/catalog/product/b/a/bandatgiabaonhieu.jpg", sold_quantity: 2700, stock: 54 },
+        { book_id: 14, title: "Bước Chậm Lại Giữa Thế Gian Vội Vã", author: "Hae Min", category_id: 4, price: 145000, discount: 18, description: "Sống chậm lại và lắng nghe chính mình giữa nhịp sống hiện đại.", link_images: "https://bizweb.dktcdn.net/thumb/1024x1024/100/363/455/products/buocchamlaigiuathegianvoiva01-4e74490c-3e27-444a-8edc-eb3d5278892e.jpg?v=1731981615520", sold_quantity: 3500, stock: 92 },
+        { book_id: 15, title: "Quẳng Gánh Lo Đi Và Vui Sống", author: "Dale Carnegie", category_id: 1, price: 140000, discount: 15, description: "Hướng dẫn giảm lo âu và sống tích cực mỗi ngày.", link_images: "https://firstnews.vn/upload/products/thumb_800x0/-1727087322.jpg", sold_quantity: 3200, stock: 33 },
+        { book_id: 16, title: "Toán 1 — Kết Nối Tri Thức", author: "Bộ GD&ĐT", category_id: 3, price: 35000, discount: 5, description: "Sách giáo khoa Toán lớp 1 giúp học sinh làm quen số đếm và phép tính.", link_images: "https://hoc10.monkeyuni.net/E_Learning/page_public/AHc89lMuEtkPbVIlJQNWZIYItWNZQ3s5.jpg", sold_quantity: 200, stock: 150 }
+    ],
+    users: [
+        { user_id: 1, username: "admin_user", email: "admin@shop.com", fullname: "Nguyễn Trọng Thắng", password: "123456abc", role: "Admin", status: "Active", phone: "0901000001", created_at: "2025-01-01" },
+        { user_id: 2, username: "khachhang", email: "khach@shop.com", fullname: "Hồ Ngọc Tiền", password: "123456", role: "Customer", status: "Active", phone: "0909123456", created_at: "2025-06-15" },
+        { user_id: 3, username: "manager_a", email: "manager.a@shop.com", fullname: "Lê Thị Thuỳ Dung", password: "123456abc", role: "Manager", status: "Active", phone: "0901000002", created_at: "2025-02-10" }
+    ],
+    addresses: [
+        { address_id: 1, user_id: 2, fullname: "Hồ Ngọc Tiền", phone: "0909123456", city: "Thành phố Hồ Chí Minh", ward: "Phường Sài Gòn", street: "Số 12, Khu phố 3, Đường Lê Lợi", is_default: true }
+    ],
+    currentUserId: null,
+    cart: [],
+    appliedCoupon: null,
+    wishlist: [1, 5],
+    orders: [
+        { order_id: 45, user_id: 2, fullname: "Hồ Ngọc Tiền", phone: "0909123456", shipping_address: "Số 12, Khu phố 3, Đường Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh", payment_method: "Banking", status: "processing", coupon_code: null, discount_amount: 0, shipping_fee: 30000, total_amount: 126000, notes: "", created_at: "2027-01-01 10:30:00", items: [{ book_id: 1, title: "Đắc Nhân Tâm", quantity: 1, price: 96000 }] }
+    ],
+    reviews: [
+        { review_id: 1, book_id: 1, fullname: "Hồ Ngọc Tiền", rating: 5, comment: "Sách in đẹp, đóng gói cẩn thận, giao hàng rất nhanh!", created_at: "2027-01-01 09:00:00" },
+        { review_id: 2, book_id: 2, fullname: "Nguyễn Trọng Thắng", rating: 5, comment: "Nội dung rất thực tế và dễ áp dụng hàng ngày.", created_at: "2027-01-01 09:30:00" }
+    ],
+    pendingRegister: null
+};
+
+// Fallback 34 tỉnh/thành mới (tự tải đầy đủ 34 tỉnh + toàn bộ phường/xã từ API v2 khi có mạng)
+let PROVINCES_V2 = [
+    { name: "Thành phố Hồ Chí Minh", wards: [{ name: "Phường Sài Gòn" }, { name: "Phường Bến Thành" }, { name: "Phường Tân Định" }, { name: "Phường Chợ Lớn" }, { name: "Phường Thủ Đức" }, { name: "Phường Bình Thạnh" }] },
+    { name: "Thành phố Hà Nội", wards: [{ name: "Phường Ba Đình" }, { name: "Phường Hoàn Kiếm" }, { name: "Phường Ngọc Hà" }, { name: "Phường Cầu Giấy" }, { name: "Phường Đống Đa" }] },
+    { name: "Thành phố Đà Nẵng", wards: [{ name: "Phường Hải Châu" }, { name: "Phường Thanh Khê" }, { name: "Phường Sơn Trà" }, { name: "Phường Ngũ Hành Sơn" }] },
+    { name: "Thành phố Hải Phòng", wards: [{ name: "Phường Hồng Bàng" }, { name: "Phường Ngô Quyền" }, { name: "Phường Lê Chân" }] },
+    { name: "Thành phố Cần Thơ", wards: [{ name: "Phường Ninh Kiều" }, { name: "Phường Cái Răng" }, { name: "Phường Bình Thủy" }] },
+    { name: "Thành phố Huế", wards: [{ name: "Phường Phú Xuân" }, { name: "Phường Thuận Hóa" }, { name: "Phường Hương Trà" }] },
+    { name: "Tỉnh Điện Biên", wards: [{ name: "Phường Điện Biên Phủ" }, { name: "Xã Sín Thầu" }, { name: "Xã Mường Nhé" }] },
+    { name: "Tỉnh Lâm Đồng", wards: [{ name: "Phường Xuân Hương - Đà Lạt" }, { name: "Phường Cam Ly - Đà Lạt" }, { name: "Phường Bảo Lộc" }] },
+    { name: "Tỉnh Khánh Hòa", wards: [{ name: "Phường Nha Trang" }, { name: "Phường Bắc Nha Trang" }, { name: "Phường Cam Ranh" }] },
+    { name: "Tỉnh Đồng Nai", wards: [{ name: "Phường Trấn Biên" }, { name: "Phường Biên Hòa" }, { name: "Phường Long Khánh" }] }
+];
+
+fetch("https://provinces.open-api.vn/api/v2/?depth=2")
+    .then(r => r.json())
+    .then(data => {
+        if (Array.isArray(data) && data.length >= 30) {
+            PROVINCES_V2 = data;
+            if (state.page === "checkout" || state.page === "address_form") render();
+        }
+    })
+    .catch(() => {});
+
+// ===================== STATE =====================
+const STORAGE_KEY = "bookstore_standalone_demo_v2";
+function loadDb() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return structuredClone(DEFAULT_DB);
+}
+let db = loadDb();
+function saveDb() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+function resetDemoData() {
+    if (!confirm("Khôi phục toàn bộ dữ liệu demo về trạng thái ban đầu?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    db = structuredClone(DEFAULT_DB);
+    showToast("Đã khôi phục dữ liệu demo mặc định!");
+    go("home", { categoryId: null, viewFilter: "", keyword: "", pageNum: 1 });
+}
+
+let state = {
+    page: "home",
+    adminTab: "dashboard",
+    adminOrderFilter: "",
+    adminBookSearch: "",
+    adminUserSearch: "",
+    adminEditBookId: null,
+    adminOrderDetailId: null,
+    profileTab: "info",
+    detailTab: "desc",
+    categoryId: null,
+    viewFilter: "",
+    keyword: "",
+    pageNum: 1,
+    perPage: 8,
+    selectedBookId: 1,
+    selectedOrderId: null,
+    checkoutAddressId: null,
+    checkoutPayment: "COD",
+    vcbPaid: false
+};
+let otpTimers = [];
+
+function currentUser() { return db.users.find(u => u.user_id === db.currentUserId) || null; }
+function formatVnd(n) { return new Intl.NumberFormat("vi-VN").format(Math.round(Number(n) || 0)) + " đ"; }
+function finalPrice(b) { return Number(b.price) * (100 - Number(b.discount || 0)) / 100; }
+function catName(id) { return (db.categories.find(c => c.category_id === Number(id)) || {}).category_name || "Khác"; }
+function calcCouponDiscount(code, subtotal) {
+    if (!code) return 0;
+    const c = db.coupons.find(x => x.code.toUpperCase() === code.toUpperCase() && x.status === "active");
+    if (!c) return 0;
+    return c.discount <= 100 ? Math.round(subtotal * c.discount / 100) : Math.min(subtotal, c.discount);
+}
+
+function showToast(msg, type = "success") {
+    const area = document.getElementById("toastArea");
+    const el = document.createElement("div");
+    el.className = `alert alert-${type} border-0 shadow rounded-3 py-2 px-3 mb-2 small d-flex align-items-center gap-2`;
+    el.innerHTML = `<i class="fas fa-${type === 'danger' ? 'exclamation-circle' : (type === 'info' ? 'info-circle' : 'check-circle')}"></i><span>${msg}</span>`;
+    area.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+}
+
+function statusBadge(status) {
+    const map = {
+        pending:    { label: "Chờ xác nhận",       cls: "bg-warning text-dark", icon: "fa-clock" },
+        processing: { label: "Đang chuẩn bị hàng", cls: "bg-info text-dark",    icon: "fa-box-open" },
+        shipped:    { label: "Đang giao hàng",     cls: "bg-primary",           icon: "fa-truck" },
+        delivered:  { label: "Đã giao hàng",       cls: "bg-success",           icon: "fa-check-circle" },
+        cancelled:  { label: "Đã hủy",             cls: "bg-danger",            icon: "fa-times-circle" }
+    };
+    const info = map[(status || "").toLowerCase()] || { label: status, cls: "bg-secondary", icon: "fa-info-circle" };
+    return `<span class="badge rounded-pill px-3 py-2 fw-semibold ${info.cls}"><i class="fas ${info.icon} me-1"></i>${info.label}</span>`;
+}
+
+function clearOtpTimers() { otpTimers.forEach(t => clearInterval(t)); otpTimers = []; }
+
+function go(page, extra = {}) {
+    clearOtpTimers();
+    Object.assign(state, extra, { page });
+    if (page !== "checkout") { state.vcbPaid = false; }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    render();
+}
+
+// ===================== CORE ACTIONS =====================
+function addToCart(bookId, qty = 1, buyNow = false) {
+    if (!currentUser()) {
+        showToast("Vui lòng đăng nhập để mua hàng (gợi ý: khachhang / 123456)", "warning");
+        return go("login");
+    }
+    const book = db.books.find(b => b.book_id === bookId);
+    if (!book) return;
+    if (book.stock <= 0) return showToast("Sách này hiện đang hết hàng!", "danger");
+    const item = db.cart.find(i => i.book_id === bookId);
+    const desired = (item ? item.quantity : 0) + qty;
+    if (desired > book.stock) return showToast(`Kho chỉ còn ${book.stock} cuốn "${book.title}"!`, "danger");
+    if (item) item.quantity = desired;
+    else db.cart.push({ book_id: bookId, quantity: qty });
+    saveDb();
+    if (buyNow) go("checkout");
+    else { showToast(`Đã thêm "${book.title}" vào giỏ hàng!`); render(); }
+}
+
+function toggleWishlist(bookId) {
+    if (!currentUser()) { showToast("Vui lòng đăng nhập để dùng Yêu thích", "warning"); return go("login"); }
+    const idx = db.wishlist.indexOf(bookId);
+    if (idx >= 0) { db.wishlist.splice(idx, 1); showToast("Đã bỏ khỏi danh sách yêu thích", "info"); }
+    else { db.wishlist.push(bookId); showToast("Đã thêm vào danh sách yêu thích!"); }
+    saveDb(); render();
+}
+
+function stepInput(id, delta) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const min = parseInt(el.min || "1", 10), max = parseInt(el.max || "999", 10);
+    el.value = Math.max(min, Math.min(max, (parseInt(el.value || "1", 10) || 1) + delta));
+}
+
+function openZoom(src) {
+    document.getElementById("zoomModalImg").src = src;
+    new bootstrap.Modal(document.getElementById("zoomModal")).show();
+}
+
+function openQuickView(bookId) {
+    const b = db.books.find(x => x.book_id === bookId);
+    if (!b) return;
+    const pNow = finalPrice(b);
+    document.getElementById("qvModalContent").innerHTML = `
+        <div class="modal-header border-bottom bg-light py-3 px-4">
+            <h6 class="modal-title fw-bold mb-0"><i class="fas fa-eye text-primary me-2"></i>Xem nhanh sản phẩm</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+            <div class="row g-4 align-items-start">
+                <div class="col-md-5 text-center">
+                    <div class="rounded-3 p-3 d-flex align-items-center justify-content-center position-relative" style="background:#f4f4f1;min-height:260px;">
+                        ${b.discount > 0 ? `<span class="book-discount-badge">-${b.discount}%</span>` : ""}
+                        <img src="${b.link_images}" class="img-fluid" style="max-height:230px;object-fit:contain;">
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <span class="badge bg-light text-primary border mb-2">${catName(b.category_id)}</span>
+                    <h4 class="fw-bold mb-1">${b.title}</h4>
+                    <p class="text-muted small mb-2">Tác giả: <strong class="text-dark">${b.author}</strong> • Đã bán: <strong class="text-dark">${b.sold_quantity}</strong></p>
+                    <div class="p-3 rounded-3 mb-3" style="background:#fef2f2;border:1px solid #fee2e2;">
+                        <span class="fs-4 fw-bold text-danger">${formatVnd(pNow)}</span>
+                        ${b.discount > 0 ? `<span class="text-muted text-decoration-line-through small ms-2">${formatVnd(b.price)}</span>` : ""}
+                        <div class="small mt-1">Tình trạng: ${b.stock > 0 ? `<span class="badge bg-success">Còn hàng (${b.stock})</span>` : `<span class="badge bg-secondary">Hết hàng</span>`}</div>
+                    </div>
+                    <p class="text-secondary small mb-3">${b.description}</p>
+                    ${b.stock > 0 ? `
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span class="small fw-semibold text-muted">Số lượng:</span>
+                        <div class="qty-stepper">
+                            <button type="button" onclick="stepInput('qvQty',-1)">−</button>
+                            <input type="number" id="qvQty" value="1" min="1" max="${b.stock}">
+                            <button type="button" onclick="stepInput('qvQty',1)">+</button>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mb-3">
+                        <button class="btn btn-outline-primary rounded-pill flex-grow-1 fw-semibold"
+                            onclick="bootstrap.Modal.getInstance(document.getElementById('quickViewModal')).hide(); addToCart(${b.book_id}, Number(document.getElementById('qvQty').value)||1, false)">
+                            <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ
+                        </button>
+                        <button class="btn btn-danger rounded-pill flex-grow-1 fw-semibold"
+                            onclick="bootstrap.Modal.getInstance(document.getElementById('quickViewModal')).hide(); addToCart(${b.book_id}, Number(document.getElementById('qvQty').value)||1, true)">
+                            <i class="fas fa-bolt me-1"></i> Mua ngay
+                        </button>
+                    </div>` : `<button class="btn btn-secondary rounded-pill w-100 mb-3" disabled>Hết hàng</button>`}
+                    <div class="d-flex justify-content-between pt-2 border-top small">
+                        <a href="javascript:void(0)" class="text-primary fw-semibold text-decoration-none"
+                           onclick="bootstrap.Modal.getInstance(document.getElementById('quickViewModal')).hide(); go('detail',{selectedBookId:${b.book_id},detailTab:'desc'})">
+                           Xem chi tiết đầy đủ <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                        <a href="javascript:void(0)" class="text-danger fw-semibold text-decoration-none" onclick="toggleWishlist(${b.book_id})">
+                           <i class="far fa-heart me-1"></i>Yêu thích
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    new bootstrap.Modal(document.getElementById("quickViewModal")).show();
+}
+
+function logout() {
+    db.currentUserId = null;
+    saveDb();
+    showToast("Đã đăng xuất!");
+    go("home");
+}
+
+function cancelOrderAndRestock(orderId) {
+    const o = db.orders.find(x => x.order_id === orderId);
+    if (!o || o.status === "cancelled") return;
+    o.items.forEach(it => {
+        const b = db.books.find(x => x.book_id === it.book_id);
+        if (b) {
+            b.stock += it.quantity;
+            b.sold_quantity = Math.max(0, b.sold_quantity - it.quantity);
+        }
+    });
+    o.status = "cancelled";
+    saveDb();
+}
+
+// ===================== CLIENT VIEWS =====================
+function renderNavbar() {
+    const u = currentUser();
+    const cartQty = db.cart.reduce((s, i) => s + i.quantity, 0);
+    return `
+    <nav class="navbar navbar-expand-lg store-navbar fixed-top">
+      <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="javascript:void(0)" onclick="go('home',{categoryId:null,viewFilter:'',keyword:'',pageNum:1})">
+            <span class="brand-logo-icon"><i class="fas fa-book-open"></i></span>
+            <span>Book Store</span>
+        </a>
+        <button class="navbar-toggler border-0" data-bs-toggle="collapse" data-bs-target="#navDemo"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="navDemo">
+            <ul class="navbar-nav me-auto ms-lg-3 gap-1">
+                <li class="nav-item"><a class="nav-link ${state.page==='home'&&!state.viewFilter&&!state.categoryId?'active':''}" onclick="go('home',{categoryId:null,viewFilter:'',keyword:'',pageNum:1})">Trang chủ</a></li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle ${state.categoryId?'active':''}" data-bs-toggle="dropdown">Danh mục</a>
+                    <ul class="dropdown-menu border shadow-sm rounded-3 p-2">
+                        ${db.categories.map(c => `<li><a class="dropdown-item rounded-2" href="javascript:void(0)" onclick="go('home',{categoryId:${c.category_id},viewFilter:'',pageNum:1})">${c.category_name}</a></li>`).join("")}
+                    </ul>
+                </li>
+                <li class="nav-item"><a class="nav-link ${state.viewFilter==='best_seller'?'active':''}" onclick="go('home',{viewFilter:'best_seller',categoryId:null,pageNum:1})"><i class="fas fa-fire text-danger me-1"></i>Bán chạy</a></li>
+                <li class="nav-item"><a class="nav-link ${state.viewFilter==='new'?'active':''}" onclick="go('home',{viewFilter:'new',categoryId:null,pageNum:1})"><i class="fas fa-clock text-primary me-1"></i>Mới nhất</a></li>
+            </ul>
+            <form class="search-bar-wrap me-lg-3" onsubmit="event.preventDefault(); go('home',{keyword:document.getElementById('navSearchInput').value.trim(),pageNum:1})">
+                <input id="navSearchInput" type="text" value="${state.keyword}" placeholder="Tìm tên sách, tác giả...">
+                <button type="submit"><i class="fas fa-search"></i></button>
+            </form>
+            <ul class="navbar-nav align-items-lg-center gap-1">
+                ${u ? `
+                    <li class="nav-item"><a class="nav-link" onclick="go('cart')"><i class="fas fa-shopping-bag me-1"></i>Giỏ hàng ${cartQty>0?`<span class="badge bg-danger rounded-pill ms-1">${cartQty}</span>`:''}</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-1" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle fs-5 text-primary"></i> <span>${u.fullname}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end border shadow-sm rounded-3 p-2">
+                            ${['Admin','Manager'].includes(u.role) ? `<li><a class="dropdown-item rounded-2" href="javascript:void(0)" onclick="go('admin',{adminTab:'dashboard'})"><i class="fas fa-cogs me-2 text-primary"></i>Quản trị Admin</a></li><li><hr class="dropdown-divider"></li>` : ''}
+                            <li><a class="dropdown-item rounded-2" href="javascript:void(0)" onclick="go('profile',{profileTab:'info'})"><i class="fas fa-user me-2 text-muted"></i>Hồ sơ cá nhân</a></li>
+                            <li><a class="dropdown-item rounded-2" href="javascript:void(0)" onclick="go('orders')"><i class="fas fa-box me-2 text-muted"></i>Đơn hàng của tôi</a></li>
+                            <li><a class="dropdown-item rounded-2" href="javascript:void(0)" onclick="go('wishlist')"><i class="fas fa-heart me-2 text-danger"></i>Yêu thích</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item rounded-2 text-danger" href="javascript:void(0)" onclick="logout()"><i class="fas fa-sign-out-alt me-2"></i>Đăng xuất</a></li>
+                        </ul>
+                    </li>
+                ` : `
+                    <li class="nav-item"><a class="nav-link" onclick="go('login')">Đăng nhập</a></li>
+                    <li class="nav-item"><button class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" onclick="go('register')">Đăng ký</button></li>
+                `}
+            </ul>
+        </div>
+      </div>
+    </nav>`;
+}
+
+function renderBookCard(b) {
+    const pNow = finalPrice(b);
+    const isFav = db.wishlist.includes(b.book_id);
+    return `
+    <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6">
+        <div class="book-card">
+            <div class="book-cover-wrap">
+                ${b.discount > 0 ? `<span class="book-discount-badge">-${b.discount}%</span>` : ""}
+                <button class="book-wishlist-btn ${isFav ? 'is-fav' : ''}" onclick="toggleWishlist(${b.book_id})" title="Yêu thích">
+                    <i class="${isFav ? 'fas' : 'far'} fa-heart"></i>
+                </button>
+                <img src="${b.link_images}" alt="${b.title}" style="cursor:pointer;" onclick="go('detail',{selectedBookId:${b.book_id},detailTab:'desc'})">
+                <div class="book-quick-actions">
+                    <button class="btn-quick-action" onclick="openQuickView(${b.book_id})"><i class="fas fa-eye"></i> Xem nhanh</button>
+                </div>
+            </div>
+            <div class="book-body">
+                <div class="book-title" onclick="go('detail',{selectedBookId:${b.book_id},detailTab:'desc'})">${b.title}</div>
+                <div class="book-author">${b.author}</div>
+                <div class="mt-auto">
+                    <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                        <span class="book-price-now">${formatVnd(pNow)}</span>
+                        ${b.discount > 0 ? `<span class="book-price-old">${formatVnd(b.price)}</span>` : ""}
+                    </div>
+                    <div class="small text-muted mt-1 mb-2"><i class="fas fa-shopping-bag me-1"></i>Đã bán ${b.sold_quantity}</div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1 fw-semibold" onclick="go('detail',{selectedBookId:${b.book_id},detailTab:'desc'})">Chi tiết</button>
+                        <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="addToCart(${b.book_id},1,false)" title="Thêm vào giỏ"><i class="fas fa-cart-plus"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>`;
+}
+
+function renderHome() {
+    let list = [...db.books];
+    let title = "Trang chủ";
+    if (state.categoryId) { list = list.filter(b => b.category_id === state.categoryId); title = "Danh mục: " + catName(state.categoryId); }
+    if (state.keyword) {
+        const kw = state.keyword.toLowerCase();
+        list = list.filter(b => b.title.toLowerCase().includes(kw) || b.author.toLowerCase().includes(kw));
+        title = `Kết quả tìm kiếm: "${state.keyword}"`;
+    }
+    if (state.viewFilter === "best_seller") { list.sort((a,b) => b.sold_quantity - a.sold_quantity); if (title === "Trang chủ") title = "Sách bán chạy"; }
+    else if (state.viewFilter === "new") { list.sort((a,b) => b.book_id - a.book_id); if (title === "Trang chủ") title = "Sách mới nhất"; }
+
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.perPage));
+    if (state.pageNum > totalPages) state.pageNum = 1;
+    const start = (state.pageNum - 1) * state.perPage;
+    const pageItems = list.slice(start, start + state.perPage);
+
+    return `
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 pb-3 border-bottom">
+        <div>
+            <h2 class="fw-bold mb-1" style="font-size:1.55rem;">${title}</h2>
+            <p class="text-muted small mb-0">Khám phá ${total} đầu sách đang có tại cửa hàng</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="filter-pill ${!state.viewFilter&&!state.categoryId&&!state.keyword?'active':''}" onclick="go('home',{categoryId:null,viewFilter:'',keyword:'',pageNum:1})">Tất cả</button>
+            <button class="filter-pill ${state.viewFilter==='best_seller'?'active':''}" onclick="go('home',{viewFilter:'best_seller',categoryId:null,pageNum:1})"><i class="fas fa-fire"></i> Bán chạy</button>
+            <button class="filter-pill ${state.viewFilter==='new'?'active':''}" onclick="go('home',{viewFilter:'new',categoryId:null,pageNum:1})"><i class="fas fa-clock"></i> Mới nhất</button>
+        </div>
+    </div>
+    <div class="row g-4">
+        ${pageItems.length ? pageItems.map(renderBookCard).join("") : `<div class="col-12"><div class="bg-white rounded-4 border p-5 text-center text-muted">Không tìm thấy cuốn sách nào.</div></div>`}
+    </div>
+    ${totalPages > 1 ? `
+    <nav class="bookstore-pagination">
+        <ul class="bookstore-pagination-list">
+            <li><button class="bookstore-page-link" ${state.pageNum<=1?'disabled':''} onclick="go('home',{pageNum:${state.pageNum-1}})"><i class="fas fa-chevron-left"></i></button></li>
+            ${Array.from({length: totalPages}, (_,i)=>i+1).map(p => `<li><button class="bookstore-page-link ${p===state.pageNum?'is-active':''}" onclick="go('home',{pageNum:${p}})">${p}</button></li>`).join("")}
+            <li><button class="bookstore-page-link" ${state.pageNum>=totalPages?'disabled':''} onclick="go('home',{pageNum:${state.pageNum+1}})"><i class="fas fa-chevron-right"></i></button></li>
+        </ul>
+        <div class="small text-muted">Trang <strong>${state.pageNum}</strong> / ${totalPages} • Hiển thị ${start+1}–${Math.min(start+state.perPage,total)} trong ${total} cuốn sách</div>
+    </nav>` : ""}`;
+}
+
+function renderDetail() {
+    const b = db.books.find(x => x.book_id === state.selectedBookId) || db.books[0];
+    const pNow = finalPrice(b), save = b.price - pNow;
+    const isFav = db.wishlist.includes(b.book_id);
+    const revs = db.reviews.filter(r => r.book_id === b.book_id);
+    const avg = revs.length ? (revs.reduce((s,r)=>s+r.rating,0)/revs.length).toFixed(1) : "0.0";
+    const related = db.books.filter(x => x.category_id === b.category_id && x.book_id !== b.book_id).slice(0, 4);
+    const sku = "#SP" + String(b.book_id).padStart(4, "0");
+
+    return `
+    <div class="mb-3 small text-muted">
+        <a href="javascript:void(0)" onclick="go('home')" class="text-decoration-none">Trang chủ</a> /
+        <a href="javascript:void(0)" onclick="go('home',{categoryId:${b.category_id},pageNum:1})" class="text-decoration-none">${catName(b.category_id)}</a> /
+        <strong class="text-dark">${b.title}</strong>
+    </div>
+    <div class="bg-white rounded-4 border p-4 p-lg-5 shadow-sm mb-4">
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-5">
+                <div class="rounded-4 p-4 text-center position-relative d-flex align-items-center justify-content-center"
+                     style="background:#f4f4f1;min-height:380px;cursor:zoom-in;" onclick="openZoom('${b.link_images}')">
+                    ${b.discount > 0 ? `<span class="book-discount-badge" style="font-size:0.85rem;">-${b.discount}%</span>` : ""}
+                    <img src="${b.link_images}" class="img-fluid" style="max-height:340px;object-fit:contain;">
+                    <span class="position-absolute bottom-0 end-0 m-3 badge bg-white text-dark border shadow-sm"><i class="fas fa-search-plus me-1 text-primary"></i>Phóng to</span>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-light text-primary border rounded-pill px-3 py-2">${catName(b.category_id)}</span>
+                    <span class="badge bg-light text-muted border rounded-pill px-3 py-2">Mã SP: ${sku}</span>
+                </div>
+                <h1 class="fw-bold mb-2" style="font-size:1.65rem;">${b.title}</h1>
+                <p class="small text-muted mb-3">
+                    Tác giả: <strong class="text-dark">${b.author}</strong> •
+                    <span class="text-warning"><i class="fas fa-star"></i> <strong class="text-dark">${avg}</strong> (${revs.length} đánh giá)</span> •
+                    Đã bán: <strong class="text-dark">${b.sold_quantity}</strong>
+                </p>
+                <div class="rounded-3 p-3 p-md-4 mb-4" style="background:#fef2f2;border:1px solid #fee2e2;">
+                    <span class="fw-bold text-danger" style="font-size:1.85rem;">${formatVnd(pNow)}</span>
+                    ${b.discount > 0 ? `<span class="text-muted text-decoration-line-through ms-2">${formatVnd(b.price)}</span> <span class="badge bg-danger rounded-pill ms-1">Tiết kiệm ${formatVnd(save)} (-${b.discount}%)</span>` : ""}
+                    <div class="mt-2 small ${b.stock>0?'text-success':'text-secondary'} fw-semibold">
+                        <i class="fas fa-${b.stock>0?'check':'times'}-circle me-1"></i>${b.stock>0?`Còn hàng (${b.stock} sản phẩm)`:'Hết hàng'}
+                    </div>
+                </div>
+                ${b.stock > 0 ? `
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <span class="small fw-semibold text-muted">Số lượng:</span>
+                    <div class="qty-stepper">
+                        <button type="button" onclick="stepInput('dtQty',-1)">−</button>
+                        <input type="number" id="dtQty" value="1" min="1" max="${b.stock}">
+                        <button type="button" onclick="stepInput('dtQty',1)">+</button>
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <button class="btn btn-outline-primary btn-lg rounded-pill w-100 fs-6 fw-semibold"
+                            onclick="addToCart(${b.book_id}, Number(document.getElementById('dtQty').value)||1, false)">
+                            <i class="fas fa-cart-plus me-2"></i>Thêm vào giỏ hàng
+                        </button>
+                    </div>
+                    <div class="col-sm-6">
+                        <button class="btn btn-danger btn-lg rounded-pill w-100 fs-6 fw-semibold"
+                            onclick="addToCart(${b.book_id}, Number(document.getElementById('dtQty').value)||1, true)">
+                            <i class="fas fa-bolt me-2"></i>Mua ngay
+                        </button>
+                    </div>
+                </div>` : `<button class="btn btn-secondary btn-lg rounded-pill w-100 mb-3" disabled>Tạm hết hàng</button>`}
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <button class="btn btn-sm rounded-pill px-3 ${isFav?'btn-danger':'btn-outline-danger'}" onclick="toggleWishlist(${b.book_id})">
+                        <i class="${isFav?'fas':'far'} fa-heart me-1"></i>${isFav?'Đã yêu thích':'Yêu thích'}
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="navigator.clipboard?.writeText(location.href); showToast('Đã sao chép liên kết sản phẩm!')">
+                        <i class="fas fa-share-alt me-1"></i>Chia sẻ liên kết
+                    </button>
+                    <button class="btn btn-sm btn-light border rounded-pill px-3 ms-auto" onclick="go('home')"><i class="fas fa-arrow-left me-1"></i>Quay lại</button>
+                </div>
+                <div class="row g-2 pt-3 border-top small text-muted">
+                    <div class="col-md-4"><i class="fas fa-truck text-primary me-1"></i>Giao hàng toàn quốc</div>
+                    <div class="col-md-4"><i class="fas fa-undo-alt text-primary me-1"></i>Đổi trả miễn phí 7 ngày</div>
+                    <div class="col-md-4"><i class="fas fa-shield-alt text-primary me-1"></i>Sách chính hãng 100%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-4 border p-4 shadow-sm mb-4">
+        <ul class="nav nav-tabs mb-4">
+            <li class="nav-item"><button class="nav-link fw-semibold ${state.detailTab==='desc'?'active':''}" onclick="state.detailTab='desc';render()"><i class="fas fa-align-left me-2"></i>Giới thiệu sản phẩm</button></li>
+            <li class="nav-item"><button class="nav-link fw-semibold ${state.detailTab==='reviews'?'active':''}" onclick="state.detailTab='reviews';render()"><i class="fas fa-star text-warning me-2"></i>Đánh giá (${revs.length})</button></li>
+        </ul>
+        ${state.detailTab === 'desc' ? `
+            <div class="row g-4">
+                <div class="col-lg-8"><h6 class="fw-bold mb-2">Mô tả nội dung</h6><p class="text-secondary mb-0" style="line-height:1.75;">${b.description}</p></div>
+                <div class="col-lg-4">
+                    <h6 class="fw-bold mb-2">Thông tin chi tiết</h6>
+                    <table class="table table-sm table-bordered small mb-0">
+                        <tr><th class="bg-light text-muted">Mã SP</th><td>${sku}</td></tr>
+                        <tr><th class="bg-light text-muted">Tác giả</th><td>${b.author}</td></tr>
+                        <tr><th class="bg-light text-muted">Danh mục</th><td>${catName(b.category_id)}</td></tr>
+                        <tr><th class="bg-light text-muted">Đã bán</th><td>${b.sold_quantity} cuốn</td></tr>
+                        <tr><th class="bg-light text-muted">Tồn kho</th><td>${b.stock} cuốn</td></tr>
+                    </table>
+                </div>
+            </div>
+        ` : `
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="p-3 rounded-3 bg-light border">
+                        <h6 class="fw-bold mb-3">Viết đánh giá của bạn</h6>
+                        <form onsubmit="submitReview(event, ${b.book_id})">
+                            <div class="mb-2"><select id="revRating" class="form-select form-select-sm"><option value="5">★★★★★ (5/5 - Rất hài lòng)</option><option value="4">★★★★☆ (4/5 - Hài lòng)</option><option value="3">★★★☆☆ (3/5 - Bình thường)</option><option value="2">★★☆☆☆ (2/5)</option><option value="1">★☆☆☆☆ (1/5)</option></select></div>
+                            <div class="mb-2"><textarea id="revComment" rows="3" class="form-control form-control-sm" placeholder="Chia sẻ cảm nhận về cuốn sách..." required></textarea></div>
+                            <button class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">Gửi đánh giá</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    ${revs.map(r => `<div class="border-bottom pb-2 mb-2 small"><div class="d-flex justify-content-between"><strong>${r.fullname}</strong><span class="text-warning">${"★".repeat(r.rating)}${"☆".repeat(5-r.rating)}</span></div><div class="text-secondary mt-1">${r.comment}</div><div class="text-muted" style="font-size:0.74rem;">${r.created_at}</div></div>`).join("") || `<p class="text-muted small mb-0">Chưa có đánh giá nào.</p>`}
+                </div>
+            </div>
+        `}
+    </div>
+    ${related.length ? `<h5 class="fw-bold mb-3">Sách cùng danh mục</h5><div class="row g-4">${related.map(renderBookCard).join("")}</div>` : ""}`;
+}
+
+function submitReview(e, bookId) {
+    e.preventDefault();
+    const u = currentUser();
+    if (!u) { showToast("Vui lòng đăng nhập để gửi đánh giá!", "warning"); return go("login"); }
+    db.reviews.unshift({
+        review_id: Date.now(), book_id: bookId, fullname: u.fullname,
+        rating: Number(document.getElementById("revRating").value),
+        comment: document.getElementById("revComment").value.trim(),
+        created_at: new Date().toLocaleString("vi-VN")
+    });
+    saveDb(); showToast("Cảm ơn bạn đã gửi đánh giá!"); render();
+}
+
+function renderCart() {
+    const items = db.cart.map(ci => {
+        const b = db.books.find(x => x.book_id === ci.book_id);
+        return b ? { ...b, quantity: ci.quantity, unit: finalPrice(b) } : null;
+    }).filter(Boolean);
+    const subtotal = items.reduce((s, i) => s + i.unit * i.quantity, 0);
+    const disc = calcCouponDiscount(db.appliedCoupon, subtotal);
+
+    if (!items.length) return `<div class="bg-white rounded-4 border p-5 text-center"><h5 class="text-muted mb-3">Giỏ hàng đang trống</h5><button class="btn btn-primary rounded-pill px-4" onclick="go('home')">Khám phá sách</button></div>`;
+    return `
+    <h3 class="fw-bold mb-4"><i class="fas fa-shopping-cart me-2 text-primary"></i>Giỏ hàng của bạn</h3>
+    <div class="bg-white rounded-4 border shadow-sm p-3 mb-3 table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-center">Số lượng</th><th class="text-end">Thành tiền</th><th></th></tr></thead>
+            <tbody>
+                ${items.map(i => `
+                <tr>
+                    <td><div class="d-flex align-items-center gap-3"><img src="${i.link_images}" style="width:48px;height:62px;object-fit:contain;" class="rounded border"><span class="fw-semibold">${i.title}</span></div></td>
+                    <td class="text-end text-danger fw-semibold">${formatVnd(i.unit)}</td>
+                    <td class="text-center">
+                        <div class="qty-stepper">
+                            <button onclick="updateCartQty(${i.book_id},-1)">−</button>
+                            <input type="text" value="${i.quantity}" readonly>
+                            <button onclick="updateCartQty(${i.book_id},1)">+</button>
+                        </div>
+                    </td>
+                    <td class="text-end fw-bold">${formatVnd(i.unit * i.quantity)}</td>
+                    <td class="text-end"><button class="btn btn-sm btn-outline-danger rounded-pill" onclick="removeCartItem(${i.book_id})"><i class="fas fa-trash"></i></button></td>
+                </tr>`).join("")}
+            </tbody>
+        </table>
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="bg-white rounded-4 border shadow-sm p-4 h-100">
+                <h6 class="fw-bold mb-2"><i class="fas fa-ticket-alt text-primary me-2"></i>Mã giảm giá</h6>
+                ${db.appliedCoupon ? `
+                    <div class="alert alert-success border-0 rounded-3 d-flex justify-content-between align-items-center py-2 px-3 mb-2 small">
+                        <span>Đang dùng: <strong>${db.appliedCoupon}</strong> (-${formatVnd(disc)})</span>
+                        <button class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2" onclick="db.appliedCoupon=null;saveDb();showToast('Đã gỡ mã giảm giá','info');render()">Gỡ</button>
+                    </div>
+                ` : `
+                    <form class="d-flex gap-2 mb-2" onsubmit="applyDemoCoupon(event)">
+                        <input id="couponInput" class="form-control form-control-sm" placeholder="Nhập mã: WELCOME2025, BLACKFRIDAY, NEWYEAR25..." required>
+                        <button class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">Áp dụng</button>
+                    </form>
+                    <div class="d-flex flex-wrap gap-1">
+                        ${db.coupons.map(c => `<button type="button" class="badge bg-light text-primary border" style="cursor:pointer;" onclick="document.getElementById('couponInput').value='${c.code}'">${c.code}</button>`).join("")}
+                    </div>
+                `}
+                <div class="mt-3"><button class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="go('home')"><i class="fas fa-arrow-left me-1"></i>Tiếp tục mua sắm</button></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="bg-white rounded-4 border shadow-sm p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between small text-muted mb-1"><span>Tạm tính</span><span>${formatVnd(subtotal)}</span></div>
+                    ${disc > 0 ? `<div class="d-flex justify-content-between small text-success mb-2"><span>Giảm giá (${db.appliedCoupon})</span><span>-${formatVnd(disc)}</span></div>` : ""}
+                    <div class="d-flex justify-content-between fs-5 fw-bold mb-3"><span>Thành tiền</span><span class="text-danger">${formatVnd(Math.max(0, subtotal - disc))}</span></div>
+                </div>
+                <div class="text-end"><button class="btn btn-primary rounded-pill px-4 fw-semibold" onclick="go('checkout')">Tiến hành thanh toán <i class="fas fa-arrow-right ms-1"></i></button></div>
+            </div>
+        </div>
+    </div>`;
+}
+
+function applyDemoCoupon(e) {
+    e.preventDefault();
+    const code = document.getElementById("couponInput").value.trim().toUpperCase();
+    const found = db.coupons.find(c => c.code.toUpperCase() === code && c.status === "active");
+    if (!found) return showToast(`Mã "${code}" không hợp lệ!`, "danger");
+    db.appliedCoupon = found.code;
+    saveDb(); showToast(`Đã áp dụng mã ${found.code}!`); render();
+}
+function updateCartQty(bookId, d) {
+    const it = db.cart.find(i => i.book_id === bookId);
+    const b = db.books.find(x => x.book_id === bookId);
+    if (!it || !b) return;
+    it.quantity = Math.max(1, Math.min(b.stock, it.quantity + d));
+    saveDb(); render();
+}
+function removeCartItem(bookId) {
+    db.cart = db.cart.filter(i => i.book_id !== bookId);
+    saveDb(); showToast("Đã xóa khỏi giỏ hàng", "info"); render();
+}
+
+function renderCheckout() {
+    const u = currentUser();
+    if (!u) return go("login");
+    const items = db.cart.map(ci => { const b = db.books.find(x => x.book_id === ci.book_id); return b ? { ...b, quantity: ci.quantity, unit: finalPrice(b) } : null; }).filter(Boolean);
+    if (!items.length) return go("cart");
+
+    const subtotal = items.reduce((s, i) => s + i.unit * i.quantity, 0);
+    const disc = calcCouponDiscount(db.appliedCoupon, subtotal);
+    const total = Math.max(0, subtotal - disc) + 30000;
+    const userAddrs = db.addresses.filter(a => a.user_id === u.user_id);
+
+    if (state.checkoutAddressId === null) {
+        const def = userAddrs.find(a => a.is_default) || userAddrs[0];
+        state.checkoutAddressId = def ? String(def.address_id) : "new";
+    }
+    const useNew = state.checkoutAddressId === "new";
+
+    return `
+    <h3 class="fw-bold mb-4"><i class="fas fa-credit-card me-2 text-primary"></i>Thanh toán đơn hàng</h3>
+    <form onsubmit="submitCheckout(event, ${subtotal}, ${disc}, ${total})">
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="bg-white rounded-4 border shadow-sm p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Thông tin giao hàng</h5>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="go('address_form')"><i class="fas fa-plus me-1"></i>Thêm vào sổ địa chỉ</button>
+            </div>
+            ${userAddrs.length ? `
+                <div class="mb-3">
+                    ${userAddrs.map(a => `
+                    <div class="form-check border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-start">
+                        <div>
+                            <input class="form-check-input" type="radio" name="coAddrRadio" id="rad_${a.address_id}" ${state.checkoutAddressId===String(a.address_id)?'checked':''} onchange="state.checkoutAddressId='${a.address_id}';render()">
+                            <label class="form-check-label" for="rad_${a.address_id}">
+                                <strong>${a.fullname}</strong> (${a.phone}) ${a.is_default?'<span class="badge bg-primary rounded-pill ms-1">Mặc định</span>':''}
+                                <div class="text-muted small mt-1">${a.street}, ${a.ward}, ${a.city}</div>
+                            </label>
+                        </div>
+                        ${!a.is_default ? `<button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="deleteSavedAddress(${a.address_id})"><i class="fas fa-trash"></i></button>` : ""}
+                    </div>`).join("")}
+                    <div class="form-check border rounded-3 p-3">
+                        <input class="form-check-input" type="radio" name="coAddrRadio" id="rad_new" ${useNew?'checked':''} onchange="state.checkoutAddressId='new';render()">
+                        <label class="form-check-label fw-semibold text-primary" for="rad_new"><i class="fas fa-map-marker-alt me-1"></i> Giao đến địa chỉ mới</label>
+                    </div>
+                </div>
+            ` : ""}
+
+            ${useNew ? `
+            <div class="mt-3 pt-3 ${userAddrs.length?'border-top':''}">
+                <div class="mb-3 fw-semibold small">Địa chỉ nhận hàng</div>
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Họ và tên *</label><input id="coName" class="form-control" value="${u.fullname}" required></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Số điện thoại *</label><input id="coPhone" class="form-control" value="${u.phone||''}" required></div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Tỉnh / Thành phố *</label>
+                        <select id="coCity" class="form-select" required onchange="onCoCityChange()">
+                            <option value="">-- Chọn Tỉnh / Thành phố --</option>
+                            ${PROVINCES_V2.map(p => `<option value="${p.name}">${p.name}</option>`).join("")}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Phường / Xã / Đặc khu *</label>
+                        <select id="coWard" class="form-select" required disabled><option value="">-- Chọn Phường / Xã --</option></select>
+                    </div>
+                    <div class="col-12"><label class="form-label small fw-semibold">Số nhà, khu phố *</label><input id="coStreet" class="form-control" placeholder="VD: Số 12, Khu phố 3, Đường Lê Lợi" required></div>
+                </div>
+            </div>` : ""}
+
+            <hr class="my-4">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Phương thức thanh toán</label>
+                    <select id="coPayment" class="form-select" onchange="state.checkoutPayment=this.value; state.vcbPaid=false; render()">
+                        <option value="COD" ${state.checkoutPayment==='COD'?'selected':''}>Thanh toán khi nhận hàng (COD)</option>
+                        <option value="Banking" ${state.checkoutPayment==='Banking'?'selected':''}>Chuyển khoản ngân hàng (Vietcombank QR)</option>
+                    </select>
+                </div>
+                ${state.checkoutPayment === 'Banking' ? `
+                <div class="col-12">
+                    <div class="rounded-4 overflow-hidden border" style="border-color:#00703c !important;">
+                        <div class="px-4 py-3 text-white d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#00703c,#00522c);">
+                            <div><div class="fw-bold"><i class="fas fa-university me-2"></i>Vietcombank — Quét mã QR thanh toán</div><div style="font-size:0.75rem;opacity:0.9;">Thanh toán xong đơn tự động bỏ qua Chờ xác nhận → Đang chuẩn bị hàng</div></div>
+                            <span class="badge bg-white text-success fw-bold">VietQR</span>
+                        </div>
+                        <div class="p-4 bg-white row g-3 align-items-center">
+                            <div class="col-sm-5 text-center">
+                                <div class="p-2 border rounded-3 d-inline-block">
+                                    <svg width="150" height="150" viewBox="0 0 21 21" shape-rendering="crispEdges"><rect width="21" height="21" fill="#fff"/><rect x="1" y="1" width="7" height="7" fill="#00703c"/><rect x="2" y="2" width="5" height="5" fill="#fff"/><rect x="3" y="3" width="3" height="3" fill="#00703c"/><rect x="13" y="1" width="7" height="7" fill="#00703c"/><rect x="14" y="2" width="5" height="5" fill="#fff"/><rect x="15" y="3" width="3" height="3" fill="#00703c"/><rect x="1" y="13" width="7" height="7" fill="#00703c"/><rect x="2" y="14" width="5" height="5" fill="#fff"/><rect x="3" y="15" width="3" height="3" fill="#00703c"/><rect x="9" y="8" width="3" height="3" fill="#00703c"/><rect x="10" y="9" width="1" height="1" fill="#fff"/><rect x="9" y="2" width="2" height="2" fill="#0f172a"/><rect x="10" y="5" width="2" height="2" fill="#0f172a"/><rect x="2" y="9" width="3" height="2" fill="#0f172a"/><rect x="13" y="9" width="4" height="2" fill="#0f172a"/><rect x="9" y="13" width="3" height="3" fill="#0f172a"/><rect x="14" y="14" width="4" height="3" fill="#0f172a"/><rect x="11" y="18" width="5" height="2" fill="#0f172a"/></svg>
+                                </div>
+                                <div class="text-muted mt-1" style="font-size:0.72rem;">Mã QR mô phỏng (Demo)</div>
+                            </div>
+                            <div class="col-sm-7 small">
+                                <div class="mb-1">Ngân hàng: <strong class="text-success">Vietcombank (VCB)</strong></div>
+                                <div class="mb-1">Số TK: <strong>1028 6688 9999</strong> — <strong>BOOK STORE VIETNAM</strong></div>
+                                <div class="mb-1">Số tiền: <strong class="text-danger">${formatVnd(total)}</strong></div>
+                                <div class="mb-3">Nội dung: <code>BOOKSTORE TT ${u.user_id}</code></div>
+                                ${state.vcbPaid ? `<div class="alert alert-success border-0 py-2 px-3 mb-0"><i class="fas fa-check-circle me-1"></i><strong>Đã ghi nhận thanh toán thành công!</strong></div>`
+                                    : `<button type="button" class="btn btn-success rounded-pill w-100 fw-semibold" style="background:#00703c;border-color:#00703c;" onclick="confirmDemoVcb(this)"><i class="fas fa-qrcode me-1"></i>Xác nhận đã thanh toán Vietcombank</button>`}
+                            </div>
+                        </div>
+                    </div>
+                </div>` : ""}
+                <div class="col-12"><label class="form-label small fw-semibold">Ghi chú</label><textarea id="coNotes" rows="2" class="form-control" placeholder="Ghi chú cho người giao hàng..."></textarea></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="bg-white rounded-4 border shadow-sm p-4">
+            <h5 class="fw-bold mb-3">Tóm tắt đơn hàng</h5>
+            ${items.map(i => `<div class="d-flex justify-content-between small border-bottom py-2"><span>${i.title} × ${i.quantity}</span><strong>${formatVnd(i.unit*i.quantity)}</strong></div>`).join("")}
+            <div class="d-flex justify-content-between small mt-3"><span>Tạm tính</span><span>${formatVnd(subtotal)}</span></div>
+            ${disc > 0 ? `<div class="d-flex justify-content-between small text-success mt-1"><span>Mã giảm giá (${db.appliedCoupon})</span><span>-${formatVnd(disc)}</span></div>` : ""}
+            <div class="d-flex justify-content-between small mt-1"><span>Phí vận chuyển</span><span>30.000 đ</span></div>
+            <hr>
+            <div class="d-flex justify-content-between fs-5 fw-bold text-danger mb-4"><span>Tổng cộng</span><span>${formatVnd(total)}</span></div>
+            <button type="submit" class="btn btn-primary rounded-pill w-100 py-2 fw-bold">Xác nhận đặt hàng</button>
+          </div>
+        </div>
+      </div>
+    </form>`;
+}
+
+function onCoCityChange(cityId = "coCity", wardId = "coWard") {
+    const city = document.getElementById(cityId).value;
+    const wardEl = document.getElementById(wardId);
+    const found = PROVINCES_V2.find(p => p.name === city);
+    wardEl.innerHTML = `<option value="">-- Chọn Phường / Xã --</option>` + (found ? found.wards.map(w => `<option value="${w.name}">${w.name}</option>`).join("") : "");
+    wardEl.disabled = !found;
+}
+
+function confirmDemoVcb(btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Đang kiểm tra giao dịch...`;
+    setTimeout(() => { state.vcbPaid = true; showToast("Đã ghi nhận thanh toán Vietcombank!"); render(); }, 800);
+}
+
+function submitCheckout(e, subtotal, disc, total) {
+    e.preventDefault();
+    if (state.checkoutPayment === "Banking" && !state.vcbPaid) {
+        return showToast("Vui lòng bấm Xác nhận đã thanh toán Vietcombank trước!", "danger");
+    }
+    const u = currentUser();
+    let fullname = u.fullname, phone = u.phone || "", addrStr = "";
+    if (state.checkoutAddressId !== "new") {
+        const saved = db.addresses.find(a => String(a.address_id) === String(state.checkoutAddressId));
+        if (saved) { fullname = saved.fullname; phone = saved.phone; addrStr = `${saved.street}, ${saved.ward}, ${saved.city}`; }
+    } else {
+        fullname = document.getElementById("coName").value.trim();
+        phone = document.getElementById("coPhone").value.trim();
+        addrStr = `${document.getElementById("coStreet").value.trim()}, ${document.getElementById("coWard").value}, ${document.getElementById("coCity").value}`;
+    }
+
+    // Kiểm tra và trừ tồn kho + tăng sold_quantity
+    for (const ci of db.cart) {
+        const b = db.books.find(x => x.book_id === ci.book_id);
+        if (!b || b.stock < ci.quantity) return showToast(`Sách "${b?.title || ''}" không đủ tồn kho!`, "danger");
+    }
+    const orderItems = db.cart.map(ci => {
+        const b = db.books.find(x => x.book_id === ci.book_id);
+        b.stock -= ci.quantity;
+        b.sold_quantity += ci.quantity;
+        return { book_id: b.book_id, title: b.title, quantity: ci.quantity, price: finalPrice(b) };
+    });
+
+    const orderId = db.orders.reduce((m, o) => Math.max(m, o.order_id), 45) + 1;
+    db.orders.unshift({
+        order_id: orderId, user_id: u.user_id, fullname, phone, shipping_address: addrStr,
+        payment_method: state.checkoutPayment,
+        status: state.checkoutPayment === "Banking" ? "processing" : "pending",
+        coupon_code: db.appliedCoupon, discount_amount: disc, shipping_fee: 30000,
+        total_amount: total, notes: document.getElementById("coNotes")?.value.trim() || "",
+        created_at: new Date().toLocaleString("vi-VN"), items: orderItems
+    });
+    db.cart = [];
+    db.appliedCoupon = null;
+    saveDb();
+    go("order_detail", { selectedOrderId: orderId });
+    showToast("Đặt hàng thành công & đã cập nhật tồn kho!");
+}
+
+function renderAddressForm() {
+    const u = currentUser();
+    if (!u) return go("login");
+    return `
+    <div class="row justify-content-center py-3"><div class="col-md-8 col-lg-7"><div class="bg-white rounded-4 border shadow-sm p-4 p-md-5">
+        <h4 class="fw-bold text-center mb-4"><i class="fas fa-map-marked-alt text-primary me-2"></i>Thêm địa chỉ mới</h4>
+        <form onsubmit="saveNewAddress(event)">
+            <div class="row g-3 mb-3">
+                <div class="col-md-6"><label class="form-label small fw-semibold">Họ và tên *</label><input id="adName" class="form-control" value="${u.fullname}" required></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Số điện thoại *</label><input id="adPhone" class="form-control" value="${u.phone||''}" required></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Tỉnh / Thành phố *</label>
+                    <select id="adCity" class="form-select" required onchange="onCoCityChange('adCity','adWard')">
+                        <option value="">-- Chọn Tỉnh / Thành phố --</option>
+                        ${PROVINCES_V2.map(p => `<option value="${p.name}">${p.name}</option>`).join("")}
+                    </select>
+                </div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Phường / Xã / Đặc khu *</label><select id="adWard" class="form-select" required disabled><option value="">-- Chọn Phường / Xã --</option></select></div>
+                <div class="col-12"><label class="form-label small fw-semibold">Số nhà, khu phố *</label><input id="adStreet" class="form-control" placeholder="VD: Số 12, Khu phố 3, Đường Lê Lợi" required></div>
+                <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="adDef"><label class="form-check-label small fw-semibold" for="adDef">Đặt làm địa chỉ mặc định</label></div></div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6"><button type="button" class="btn btn-light border rounded-pill w-100" onclick="go('checkout')">Quay lại</button></div>
+                <div class="col-6"><button class="btn btn-primary rounded-pill w-100 fw-semibold">Lưu địa chỉ</button></div>
+            </div>
+        </form>
+    </div></div></div>`;
+}
+
+function saveNewAddress(e) {
+    e.preventDefault();
+    const u = currentUser();
+    const isDef = document.getElementById("adDef").checked;
+    if (isDef) db.addresses.filter(a => a.user_id === u.user_id).forEach(a => a.is_default = false);
+    const id = Date.now();
+    db.addresses.push({
+        address_id: id, user_id: u.user_id,
+        fullname: document.getElementById("adName").value.trim(),
+        phone: document.getElementById("adPhone").value.trim(),
+        city: document.getElementById("adCity").value,
+        ward: document.getElementById("adWard").value,
+        street: document.getElementById("adStreet").value.trim(),
+        is_default: isDef
+    });
+    state.checkoutAddressId = String(id);
+    saveDb(); showToast("Đã lưu địa chỉ mới!"); go("checkout");
+}
+function deleteSavedAddress(id) {
+    db.addresses = db.addresses.filter(a => a.address_id !== id);
+    if (state.checkoutAddressId === String(id)) state.checkoutAddressId = "new";
+    saveDb(); showToast("Đã xóa địa chỉ", "info"); render();
+}
+
+function renderProfile() {
+    const u = currentUser();
+    if (!u) return go("login");
+    return `
+    <div class="row justify-content-center py-3"><div class="col-lg-8"><div class="bg-white rounded-4 border shadow-sm overflow-hidden">
+        <div class="p-4 text-center text-white" style="background:linear-gradient(135deg,#4f46e5,#6366f1);">
+            <div class="rounded-circle bg-white text-primary d-inline-flex align-items-center justify-content-center mb-2" style="width:72px;height:72px;font-size:28px;"><i class="fas fa-user"></i></div>
+            <h4 class="fw-bold mb-0">${u.fullname}</h4>
+            <small class="opacity-75">${u.username} • ${u.role}</small>
+        </div>
+        <ul class="nav nav-tabs px-4 pt-3">
+            <li class="nav-item"><button class="nav-link fw-semibold ${state.profileTab==='info'?'active':''}" onclick="state.profileTab='info';render()">Thông tin cá nhân</button></li>
+            <li class="nav-item"><button class="nav-link fw-semibold ${state.profileTab==='password'?'active':''}" onclick="state.profileTab='password';render()">Đổi mật khẩu</button></li>
+        </ul>
+        <div class="p-4">
+            ${state.profileTab === 'info' ? `
+                <form onsubmit="saveProfileInfo(event)">
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Họ tên</label><input id="pfName" class="form-control" value="${u.fullname}" required></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Email</label><input id="pfEmail" type="email" class="form-control" value="${u.email}" required></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Số điện thoại</label><input id="pfPhone" class="form-control" value="${u.phone||''}"></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Ngày tạo</label><input class="form-control bg-light" value="${u.created_at||'2025-01-01'}" readonly></div>
+                    </div>
+                    <button class="btn btn-primary rounded-pill px-4 mt-4 fw-semibold">Lưu thông tin</button>
+                </form>
+            ` : `
+                <form onsubmit="changeProfilePassword(event)">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Mật khẩu hiện tại</label><input id="pfOld" type="password" class="form-control" required></div>
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Mật khẩu mới (>= 6 ký tự)</label><input id="pfNew" type="password" class="form-control" required></div>
+                        <div class="col-md-6"><label class="form-label small fw-semibold">Xác nhận mật khẩu mới</label><input id="pfConf" type="password" class="form-control" required></div>
+                    </div>
+                    <button class="btn btn-dark rounded-pill px-4 mt-4 fw-semibold">Đổi mật khẩu</button>
+                </form>
+            `}
+        </div>
+    </div></div></div>`;
+}
+function saveProfileInfo(e) {
+    e.preventDefault();
+    const u = currentUser();
+    u.fullname = document.getElementById("pfName").value.trim();
+    u.email = document.getElementById("pfEmail").value.trim();
+    u.phone = document.getElementById("pfPhone").value.trim();
+    saveDb(); showToast("Đã cập nhật thông tin cá nhân!"); render();
+}
+function changeProfilePassword(e) {
+    e.preventDefault();
+    const u = currentUser();
+    const oldP = document.getElementById("pfOld").value, newP = document.getElementById("pfNew").value, confP = document.getElementById("pfConf").value;
+    if (oldP !== u.password) return showToast("Mật khẩu hiện tại không đúng!", "danger");
+    if (newP.length < 6) return showToast("Mật khẩu mới phải từ 6 ký tự!", "danger");
+    if (newP !== confP) return showToast("Mật khẩu xác nhận không khớp!", "danger");
+    u.password = newP; saveDb(); showToast("Đổi mật khẩu thành công!"); render();
+}
+
+function renderOrders() {
+    const u = currentUser();
+    if (!u) return go("login");
+    const list = db.orders.filter(o => o.user_id === u.user_id || u.role === "Admin");
+    return `
+    <h3 class="fw-bold mb-4"><i class="fas fa-box me-2 text-primary"></i>Đơn hàng của tôi</h3>
+    <div class="bg-white rounded-4 border shadow-sm p-3 table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Địa chỉ</th><th>Trạng thái</th><th class="text-end">Tổng tiền</th><th></th></tr></thead>
+            <tbody>
+                ${list.map(o => `<tr>
+                    <td class="fw-bold">#${o.order_id}</td><td class="small">${o.created_at}</td><td class="small">${o.shipping_address}</td>
+                    <td>${statusBadge(o.status)}</td><td class="text-end fw-bold text-danger">${formatVnd(o.total_amount)}</td>
+                    <td class="text-end"><button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="go('order_detail',{selectedOrderId:${o.order_id}})">Xem</button></td>
+                </tr>`).join("") || `<tr><td colspan="6" class="text-center text-muted py-4">Chưa có đơn hàng nào.</td></tr>`}
+            </tbody>
+        </table>
+    </div>`;
+}
+
+function renderOrderDetail() {
+    const o = db.orders.find(x => x.order_id === state.selectedOrderId) || db.orders[0];
+    if (!o) return go("orders");
+    return `
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Chi tiết đơn hàng #${o.order_id}</h3>
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="go('orders')">Quay lại danh sách</button>
+    </div>
+    <div class="bg-white rounded-4 border shadow-sm p-4 mb-4">
+        <div class="row g-3 small">
+            <div class="col-md-6">
+                <p class="mb-1"><strong>Người nhận:</strong> ${o.fullname}</p>
+                <p class="mb-1"><strong>SĐT:</strong> ${o.phone}</p>
+                <p class="mb-0"><strong>Địa chỉ:</strong> ${o.shipping_address}</p>
+            </div>
+            <div class="col-md-6">
+                <p class="mb-1"><strong>Trạng thái:</strong> ${statusBadge(o.status)}</p>
+                <p class="mb-1"><strong>Thanh toán:</strong> ${o.payment_method === 'Banking' ? 'Chuyển khoản ngân hàng (Vietcombank)' : 'Thanh toán khi nhận hàng (COD)'}</p>
+                <p class="mb-0"><strong>Ngày đặt:</strong> ${o.created_at}</p>
+            </div>
+        </div>
+        ${o.status === 'pending' ? `<button class="btn btn-sm btn-danger rounded-pill mt-3 px-3" onclick="cancelOrderAndRestock(${o.order_id});showToast('Đã hủy đơn & hoàn lại tồn kho!','info');render()">Hủy đơn hàng</button>` : ""}
+    </div>
+    <div class="bg-white rounded-4 border shadow-sm p-4">
+        <h6 class="fw-bold mb-3">Sản phẩm</h6>
+        <table class="table mb-0">
+            <thead><tr><th>Sách</th><th class="text-center">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
+            <tbody>${o.items.map(i => `<tr><td>${i.title}</td><td class="text-center">${i.quantity}</td><td class="text-end">${formatVnd(i.price)}</td><td class="text-end fw-bold">${formatVnd(i.price*i.quantity)}</td></tr>`).join("")}</tbody>
+        </table>
+        <div class="text-end mt-3 small">
+            ${o.discount_amount > 0 ? `<div class="text-success">Giảm giá (${o.coupon_code}): -${formatVnd(o.discount_amount)}</div>` : ""}
+            <div class="text-muted">Phí vận chuyển: ${formatVnd(o.shipping_fee || 30000)}</div>
+            <div class="fs-5 fw-bold text-danger mt-1">Tổng cộng: ${formatVnd(o.total_amount)}</div>
+        </div>
+    </div>`;
+}
+
+function renderWishlist() {
+    const favBooks = db.books.filter(b => db.wishlist.includes(b.book_id));
+    return `<h3 class="fw-bold mb-4"><i class="fas fa-heart text-danger me-2"></i>Danh sách yêu thích (${favBooks.length})</h3>
+    <div class="row g-4">${favBooks.length ? favBooks.map(renderBookCard).join("") : `<div class="col-12 bg-white rounded-4 border p-5 text-center text-muted">Chưa có sách yêu thích nào.</div>`}</div>`;
+}
+
+function renderLogin() {
+    return `
+    <div class="row justify-content-center py-4"><div class="col-md-6 col-lg-5"><div class="bg-white rounded-4 border shadow-sm p-4 p-md-5">
+        <h3 class="fw-bold text-center mb-1">Đăng nhập</h3>
+        <p class="text-muted small text-center mb-4">Demo Admin: <code>admin_user</code> / <code>123456abc</code><br>Demo Khách: <code>khachhang</code> / <code>123456</code></p>
+        <form onsubmit="submitLogin(event)">
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">Tên đăng nhập hoặc Email *</label>
+                <input id="lgUser" class="form-control" value="admin_user" required>
+                <div class="auth-inline-msg">Dùng tên đăng nhập (VD: admin_user) hoặc email đã đăng ký.</div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold small">Mật khẩu *</label>
+                <input id="lgPass" type="password" class="form-control" value="123456abc" required>
+            </div>
+            <button class="btn btn-primary rounded-pill w-100 py-2 fw-semibold">Đăng nhập</button>
+            <div class="text-center mt-3 small">Chưa có tài khoản? <a href="javascript:void(0)" onclick="go('register')" class="fw-semibold">Đăng ký kèm OTP</a></div>
+        </form>
+    </div></div></div>`;
+}
+
+function submitLogin(e) {
+    e.preventDefault();
+    const uVal = document.getElementById("lgUser").value.trim();
+    const pVal = document.getElementById("lgPass").value;
+    const found = db.users.find(u => (u.username === uVal || u.email === uVal) && u.password === pVal);
+    if (!found) return showToast("Sai tên đăng nhập hoặc mật khẩu!", "danger");
+    if (found.status !== "Active") return showToast("Tài khoản này đang bị khóa!", "danger");
+    db.currentUserId = found.user_id; saveDb();
+    showToast("Đăng nhập thành công!");
+    go(["Admin","Manager"].includes(found.role) ? "admin" : "home");
+}
+
+function renderRegister() {
+    return `
+    <div class="row justify-content-center py-3"><div class="col-md-7 col-lg-5"><div class="bg-white rounded-4 border shadow-sm p-4 p-md-5">
+        <h3 class="fw-bold text-center mb-1">Tạo tài khoản mới</h3>
+        <p class="text-muted small text-center mb-4">Bước 1/2: Nhập thông tin để nhận mã OTP 6 chữ số qua email.</p>
+        <form onsubmit="submitRegister(event)">
+            <div class="mb-3"><label class="form-label small fw-semibold">Tên đăng nhập *</label><input id="rgUser" class="form-control" placeholder="VD: nguyenvana" required><div class="auth-inline-msg">3–30 ký tự, chỉ gồm chữ không dấu, số và dấu gạch dưới (_).</div></div>
+            <div class="mb-3"><label class="form-label small fw-semibold">Email *</label><input id="rgEmail" type="email" class="form-control" placeholder="VD: ban@gmail.com" required><div class="auth-inline-msg">Mã OTP 6 chữ số sẽ được gửi tới email này để kích hoạt.</div></div>
+            <div class="mb-3"><label class="form-label small fw-semibold">Họ và tên *</label><input id="rgName" class="form-control" placeholder="VD: Nguyễn Văn A" required><div class="auth-inline-msg">Nhập họ tên đầy đủ (tối thiểu 2 ký tự).</div></div>
+            <div class="mb-3"><label class="form-label small fw-semibold">Mật khẩu *</label><input id="rgPass" type="password" class="form-control" required><div class="auth-inline-msg">Tối thiểu 6 ký tự, nên kết hợp chữ và số.</div></div>
+            <div class="mb-4"><label class="form-label small fw-semibold">Xác nhận mật khẩu *</label><input id="rgConfirm" type="password" class="form-control" required><div class="auth-inline-msg">Nhập lại chính xác mật khẩu vừa tạo.</div></div>
+            <button class="btn btn-primary rounded-pill w-100 py-2 fw-semibold"><i class="fas fa-paper-plane me-2"></i>Gửi mã OTP xác nhận</button>
+        </form>
+    </div></div></div>`;
+}
+
+function submitRegister(e) {
+    e.preventDefault();
+    const username = document.getElementById("rgUser").value.trim();
+    const email = document.getElementById("rgEmail").value.trim();
+    const fullname = document.getElementById("rgName").value.trim();
+    const password = document.getElementById("rgPass").value;
+    const confirm = document.getElementById("rgConfirm").value;
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) return showToast("Tên đăng nhập phải 3–30 ký tự (chữ, số, _)", "danger");
+    if (db.users.some(u => u.username === username || u.email === email)) return showToast("Tên đăng nhập hoặc email đã tồn tại!", "danger");
+    if (password.length < 6 || password !== confirm) return showToast("Mật khẩu phải >= 6 ký tự và khớp xác nhận", "danger");
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    db.pendingRegister = { username, email, fullname, password, otp, expiresAt: Date.now() + 300000, resendAt: Date.now() + 60000, attempts: 0 };
+    saveDb(); go("verify_otp");
+}
+
+function renderVerifyOtp() {
+    const p = db.pendingRegister;
+    if (!p) return go("register");
+    return `
+    <div class="row justify-content-center py-4"><div class="col-md-6 col-lg-5"><div class="bg-white rounded-4 border shadow-sm p-4 p-md-5">
+        <h3 class="fw-bold text-center mb-1">Xác nhận email bằng OTP</h3>
+        <p class="text-muted small text-center mb-3">Bước 2/2: Nhập mã OTP gửi tới <strong>${p.email}</strong></p>
+        <div class="alert alert-warning border-0 rounded-3 small mb-3"><i class="fas fa-info-circle me-1"></i>Chế độ Demo: Mã OTP của bạn là <strong>${p.otp}</strong></div>
+        <form onsubmit="submitVerifyOtp(event)">
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Mã OTP (6 chữ số) *</label>
+                <input id="otpVal" class="form-control form-control-lg text-center fw-bold" maxlength="6" style="letter-spacing:0.35em;" placeholder="123456" required>
+                <div class="auth-inline-msg">Chỉ nhập 6 chữ số. Hiệu lực còn: <strong id="demoOtpExpire">--:--</strong>.</div>
+            </div>
+            <button class="btn btn-primary rounded-pill w-100 py-2 fw-semibold">Xác nhận & Hoàn tất đăng ký</button>
+        </form>
+        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top small">
+            <a href="javascript:void(0)" class="text-muted text-decoration-none" onclick="go('register')"><i class="fas fa-arrow-left me-1"></i>Sửa thông tin</a>
+            <button type="button" id="demoResendBtn" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none" onclick="resendDemoOtp()">Gửi lại mã OTP</button>
+        </div>
+    </div></div></div>`;
+}
+
+function initOtpTimers() {
+    const p = db.pendingRegister;
+    if (!p) return;
+    const t = setInterval(() => {
+        const expEl = document.getElementById("demoOtpExpire");
+        const resBtn = document.getElementById("demoResendBtn");
+        if (!expEl) return clearOtpTimers();
+        const rem = Math.max(0, Math.floor((p.expiresAt - Date.now()) / 1000));
+        expEl.textContent = rem > 0 ? `${String(Math.floor(rem/60)).padStart(2,"0")}:${String(rem%60).padStart(2,"0")}` : "Đã hết hạn";
+        const wait = Math.max(0, Math.floor((p.resendAt - Date.now()) / 1000));
+        if (resBtn) {
+            resBtn.disabled = wait > 0;
+            resBtn.textContent = wait > 0 ? `Gửi lại mã (${wait}s)` : "Gửi lại mã OTP";
+        }
+    }, 500);
+    otpTimers.push(t);
+}
+
+function resendDemoOtp() {
+    const p = db.pendingRegister;
+    if (!p || Date.now() < p.resendAt) return;
+    p.otp = String(Math.floor(100000 + Math.random() * 900000));
+    p.expiresAt = Date.now() + 300000;
+    p.resendAt = Date.now() + 60000;
+    p.attempts = 0;
+    saveDb(); showToast("Đã gửi mã OTP mới!"); render();
+}
+
+function submitVerifyOtp(e) {
+    e.preventDefault();
+    const p = db.pendingRegister;
+    if (!p) return go("register");
+    if (Date.now() > p.expiresAt) return showToast("Mã OTP đã hết hạn! Hãy bấm Gửi lại mã.", "danger");
+    if (document.getElementById("otpVal").value.trim() !== p.otp) {
+        p.attempts++;
+        if (p.attempts >= 5) { db.pendingRegister = null; saveDb(); showToast("Nhập sai quá 5 lần! Vui lòng đăng ký lại.", "danger"); return go("register"); }
+        saveDb(); return showToast(`Mã OTP không đúng! Còn ${5 - p.attempts} lần thử.`, "danger");
+    }
+    const newId = db.users.reduce((m, u) => Math.max(m, u.user_id), 0) + 1;
+    db.users.push({ user_id: newId, username: p.username, email: p.email, fullname: p.fullname, password: p.password, role: "Customer", status: "Active", phone: "", created_at: new Date().toISOString().slice(0,10) });
+    db.currentUserId = newId; db.pendingRegister = null; saveDb();
+    showToast("Xác nhận OTP & tạo tài khoản thành công!");
+    go("home");
+}
+
+// ===================== FULL ADMIN PANEL (7 SECTIONS) =====================
+function renderAdmin() {
+    const u = currentUser();
+    if (!u || !["Admin", "Manager"].includes(u.role)) { showToast("Cần tài khoản Admin!", "danger"); return go("login"); }
+    const revenue = db.orders.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.total_amount, 0);
+    const pendingCount = db.orders.filter(o => o.status === "pending").length;
+    const lowStock = db.books.filter(b => b.stock <= 10).length;
+
+    let bodyHtml = "";
+    if (state.adminTab === "dashboard") {
+        const topBooks = [...db.books].sort((a,b) => b.sold_quantity - a.sold_quantity).slice(0,5);
+        bodyHtml = `
+        <div class="row g-3 mb-4">
+            <div class="col-xl-3 col-md-6"><div class="admin-card p-3"><div class="text-muted small">Tổng doanh thu</div><div class="fs-4 fw-bold text-primary">${formatVnd(revenue)}</div><div class="small text-success mt-1">Không tính đơn hủy</div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="admin-card p-3"><div class="text-muted small">Đơn hàng</div><div class="fs-4 fw-bold">${db.orders.length}</div><div class="small text-warning mt-1">${pendingCount} đơn chờ xác nhận</div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="admin-card p-3"><div class="text-muted small">Đầu sách</div><div class="fs-4 fw-bold">${db.books.length}</div><div class="small text-danger mt-1">${lowStock} sách sắp hết kho</div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="admin-card p-3"><div class="text-muted small">Người dùng</div><div class="fs-4 fw-bold">${db.users.length}</div><div class="small text-muted mt-1">${db.categories.length} danh mục</div></div></div>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="admin-card overflow-hidden">
+                    <div class="p-3 border-bottom d-flex justify-content-between align-items-center"><span class="fw-bold">Đơn hàng gần đây</span><button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="state.adminTab='orders';render()">Xem tất cả</button></div>
+                    <div class="table-responsive"><table class="table mb-0">
+                        <thead><tr><th>Mã</th><th>Khách hàng</th><th>Trạng thái</th><th class="text-end">Tổng tiền</th></tr></thead>
+                        <tbody>${db.orders.slice(0,6).map(o => `<tr><td class="fw-bold">#${o.order_id}</td><td>${o.fullname}</td><td>${statusBadge(o.status)}</td><td class="text-end fw-bold text-danger">${formatVnd(o.total_amount)}</td></tr>`).join("")}</tbody>
+                    </table></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="admin-card overflow-hidden">
+                    <div class="p-3 border-bottom fw-bold">Sách bán chạy nhất</div>
+                    <div class="p-3">${topBooks.map(b => `<div class="d-flex align-items-center gap-2 py-2 border-bottom"><img src="${b.link_images}" style="width:36px;height:48px;object-fit:contain;" class="rounded border"><div class="flex-grow-1 min-w-0"><div class="small fw-semibold text-truncate">${b.title}</div><div class="text-muted" style="font-size:0.75rem;">${formatVnd(finalPrice(b))}</div></div><span class="badge bg-success bg-opacity-10 text-success">${b.sold_quantity}</span></div>`).join("")}</div>
+                </div>
+            </div>
+        </div>`;
+    } else if (state.adminTab === "books") {
+        const kw = state.adminBookSearch.toLowerCase();
+        const filtered = db.books.filter(b => !kw || b.title.toLowerCase().includes(kw) || b.author.toLowerCase().includes(kw));
+        const editing = state.adminEditBookId ? db.books.find(b => b.book_id === state.adminEditBookId) : null;
+        bodyHtml = `
+        <div class="admin-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">${editing ? `Chỉnh sửa sách #${editing.book_id}` : 'Thêm sách mới'}</h6>
+            <form class="row g-2" onsubmit="adminSaveBook(event)">
+                <div class="col-md-4"><input id="abTitle" class="form-control form-control-sm" placeholder="Tên sách *" value="${editing?.title||''}" required></div>
+                <div class="col-md-3"><input id="abAuthor" class="form-control form-control-sm" placeholder="Tác giả" value="${editing?.author||''}"></div>
+                <div class="col-md-3"><select id="abCat" class="form-select form-select-sm">${db.categories.map(c => `<option value="${c.category_id}" ${editing?.category_id===c.category_id?'selected':''}>${c.category_name}</option>`).join("")}</select></div>
+                <div class="col-md-2"><input id="abPrice" type="number" class="form-control form-control-sm" placeholder="Giá *" value="${editing?.price||100000}" required></div>
+                <div class="col-md-2"><input id="abDisc" type="number" class="form-control form-control-sm" placeholder="Giảm %" value="${editing?.discount||0}"></div>
+                <div class="col-md-2"><input id="abStock" type="number" class="form-control form-control-sm" placeholder="Tồn kho" value="${editing?.stock||20}"></div>
+                <div class="col-md-5"><input id="abImg" class="form-control form-control-sm" placeholder="Link ảnh bìa (URL)" value="${editing?.link_images||''}"></div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button class="btn btn-primary btn-sm rounded-pill flex-grow-1 fw-semibold">${editing ? 'Lưu sửa' : '+ Thêm sách'}</button>
+                    ${editing ? `<button type="button" class="btn btn-light border btn-sm rounded-pill" onclick="state.adminEditBookId=null;render()">Hủy</button>` : ''}
+                </div>
+            </form>
+        </div>
+        <div class="admin-card overflow-hidden">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <input class="form-control form-control-sm rounded-pill px-3" style="max-width:280px;" placeholder="Tìm tên sách, tác giả..." value="${state.adminBookSearch}" oninput="state.adminBookSearch=this.value;render()">
+                <span class="small text-muted">${filtered.length} cuốn sách</span>
+            </div>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>ID</th><th>Sách</th><th>Danh mục</th><th class="text-end">Giá bán</th><th class="text-center">Kho</th><th class="text-center">Thao tác</th></tr></thead>
+                <tbody>${filtered.map(b => `<tr>
+                    <td>#${b.book_id}</td>
+                    <td><div class="fw-semibold">${b.title}</div><small class="text-muted">${b.author}</small></td>
+                    <td><span class="badge bg-light text-dark border">${catName(b.category_id)}</span></td>
+                    <td class="text-end text-danger fw-bold">${formatVnd(finalPrice(b))}</td>
+                    <td class="text-center">${b.stock}</td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-outline-primary rounded-pill px-2 me-1" onclick="state.adminEditBookId=${b.book_id};render()">Sửa</button>
+                        <button class="btn btn-sm btn-outline-danger rounded-pill px-2" onclick="adminDeleteBook(${b.book_id})">Xóa</button>
+                    </td>
+                </tr>`).join("")}</tbody>
+            </table></div>
+        </div>`;
+    } else if (state.adminTab === "categories") {
+        bodyHtml = `
+        <div class="row g-4">
+            <div class="col-lg-4"><div class="admin-card p-4">
+                <h6 class="fw-bold mb-3">Thêm danh mục mới</h6>
+                <form onsubmit="adminAddCategory(event)">
+                    <input id="newCatName" class="form-control mb-3" placeholder="Tên danh mục..." required>
+                    <button class="btn btn-primary rounded-pill w-100 fw-semibold">+ Thêm danh mục</button>
+                </form>
+            </div></div>
+            <div class="col-lg-8"><div class="admin-card overflow-hidden"><table class="table align-middle mb-0">
+                <thead><tr><th>ID</th><th>Tên danh mục</th><th class="text-center">Số sách</th><th class="text-center">Xóa</th></tr></thead>
+                <tbody>${db.categories.map(c => {
+                    const cnt = db.books.filter(b => b.category_id === c.category_id).length;
+                    return `<tr><td>#${c.category_id}</td><td class="fw-semibold">${c.category_name}</td><td class="text-center"><span class="badge bg-light text-dark border">${cnt}</span></td>
+                    <td class="text-center"><button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="adminDeleteCategory(${c.category_id})">Xóa</button></td></tr>`;
+                }).join("")}</tbody>
+            </table></div></div>
+        </div>`;
+    } else if (state.adminTab === "inventory") {
+        const sorted = [...db.books].sort((a,b) => a.stock - b.stock);
+        bodyHtml = `
+        <div class="admin-card overflow-hidden">
+            <div class="p-3 border-bottom fw-bold">Quản lý Kho hàng (sách sắp hết hiển thị đầu tiên)</div>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>Sách</th><th>Trạng thái</th><th style="width:240px;">Cập nhật tồn kho</th></tr></thead>
+                <tbody>${sorted.map(b => `<tr>
+                    <td><div class="fw-semibold">${b.title}</div><small class="text-muted">${b.author}</small></td>
+                    <td><span class="badge rounded-pill ${b.stock>10?'bg-success bg-opacity-10 text-success':(b.stock>0?'bg-warning text-dark':'bg-danger')}">${b.stock>10?'Còn nhiều':(b.stock>0?'Sắp hết':'Hết hàng')}</span></td>
+                    <td><div class="d-flex gap-2"><input type="number" min="0" id="inv_${b.book_id}" value="${b.stock}" class="form-control form-control-sm" style="width:90px;"><button class="btn btn-sm btn-primary rounded-pill px-3" onclick="adminUpdateStock(${b.book_id})">Lưu</button></div></td>
+                </tr>`).join("")}</tbody>
+            </table></div>
+        </div>`;
+    } else if (state.adminTab === "orders") {
+        const filtered = db.orders.filter(o => !state.adminOrderFilter || o.status === state.adminOrderFilter);
+        bodyHtml = `
+        <div class="admin-card overflow-hidden">
+            <div class="p-3 border-bottom d-flex flex-wrap gap-2">
+                ${[['','Tất cả'],['pending','Chờ xác nhận'],['processing','Đang chuẩn bị hàng'],['shipped','Đang giao hàng'],['delivered','Đã giao hàng'],['cancelled','Đã hủy']].map(([k,l]) => `<button class="btn btn-sm rounded-pill px-3 ${state.adminOrderFilter===k?'btn-primary':'btn-light border'}" onclick="state.adminOrderFilter='${k}';render()">${l}</button>`).join("")}
+            </div>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>Mã</th><th>Khách</th><th>Địa chỉ</th><th>Trạng thái</th><th class="text-end">Tổng</th><th>Đổi trạng thái</th></tr></thead>
+                <tbody>${filtered.map(o => `<tr>
+                    <td class="fw-bold">#${o.order_id}</td><td><div class="fw-semibold">${o.fullname}</div><small class="text-muted">${o.phone}</small></td><td class="small">${o.shipping_address}</td>
+                    <td>${statusBadge(o.status)}</td><td class="text-end fw-bold text-danger">${formatVnd(o.total_amount)}</td>
+                    <td><select class="form-select form-select-sm" onchange="adminChangeOrderStatus(${o.order_id}, this.value)">
+                        ${[['pending','Chờ xác nhận'],['processing','Đang chuẩn bị hàng'],['shipped','Đang giao hàng'],['delivered','Đã giao hàng'],['cancelled','Đã hủy']].map(([v,l]) => `<option value="${v}" ${o.status===v?'selected':''}>${l}</option>`).join("")}
+                    </select></td>
+                </tr>`).join("")}</tbody>
+            </table></div>
+        </div>`;
+    } else if (state.adminTab === "users") {
+        const kw = state.adminUserSearch.toLowerCase();
+        const filtered = db.users.filter(x => !kw || x.username.toLowerCase().includes(kw) || x.email.toLowerCase().includes(kw) || x.fullname.toLowerCase().includes(kw));
+        bodyHtml = `
+        <div class="admin-card overflow-hidden">
+            <div class="p-3 border-bottom"><input class="form-control form-control-sm rounded-pill px-3" style="max-width:280px;" placeholder="Tìm người dùng..." value="${state.adminUserSearch}" oninput="state.adminUserSearch=this.value;render()"></div>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>ID</th><th>Người dùng</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
+                <tbody>${filtered.map(x => `<tr>
+                    <td>#${x.user_id}</td><td><div class="fw-semibold">${x.fullname}</div><small class="text-muted">${x.username}</small></td><td>${x.email}</td>
+                    <td><span class="badge rounded-pill ${['Admin','Manager'].includes(x.role)?'bg-primary':'bg-light text-dark border'}">${x.role}</span></td>
+                    <td><span class="badge rounded-pill ${x.status==='Active'?'bg-success bg-opacity-10 text-success':'bg-danger bg-opacity-10 text-danger'}">${x.status}</span></td>
+                    <td class="text-center">${x.user_id !== u.user_id ? `<button class="btn btn-sm rounded-pill px-3 ${x.status==='Active'?'btn-outline-warning':'btn-outline-success'}" onclick="adminToggleUser(${x.user_id})">${x.status==='Active'?'Khóa':'Kích hoạt'}</button>` : '<span class="small text-muted">Bạn</span>'}</td>
+                </tr>`).join("")}</tbody>
+            </table></div>
+        </div>`;
+    } else if (state.adminTab === "reviews") {
+        bodyHtml = `
+        <div class="admin-card overflow-hidden">
+            <div class="p-3 border-bottom fw-bold">Quản lý Đánh giá (${db.reviews.length})</div>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>Độc giả</th><th>Sách</th><th>Sao</th><th>Nội dung</th><th class="text-center">Xóa</th></tr></thead>
+                <tbody>${db.reviews.map(r => {
+                    const bk = db.books.find(b => b.book_id === r.book_id);
+                    return `<tr><td class="fw-semibold">${r.fullname}</td><td class="small">${bk?.title || '#'+r.book_id}</td><td class="text-warning">${"★".repeat(r.rating)}</td><td class="small">${r.comment}</td>
+                    <td class="text-center"><button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="adminDeleteReview(${r.review_id})">Xóa</button></td></tr>`;
+                }).join("") || `<tr><td colspan="5" class="text-center text-muted py-4">Chưa có đánh giá nào.</td></tr>`}</tbody>
+            </table></div>
+        </div>`;
+    }
+
+    return `
+    <aside class="admin-sidebar p-3">
+        <div class="d-flex align-items-center gap-2 text-white fw-bold fs-5 px-2 pb-3 mb-2 border-bottom border-secondary border-opacity-25">
+            <span class="brand-logo-icon"><i class="fas fa-book-open"></i></span> BookStore Admin
+        </div>
+        <div class="flex-grow-1">
+            <div class="sidebar-section-label">Tổng quan</div>
+            <button class="sidebar-link ${state.adminTab==='dashboard'?'active':''}" onclick="state.adminTab='dashboard';render()"><i class="fas fa-chart-pie"></i> Dashboard</button>
+            <div class="sidebar-section-label">Sản phẩm & Kho</div>
+            <button class="sidebar-link ${state.adminTab==='books'?'active':''}" onclick="state.adminTab='books';render()"><i class="fas fa-book"></i> Quản lý Sách</button>
+            <button class="sidebar-link ${state.adminTab==='categories'?'active':''}" onclick="state.adminTab='categories';render()"><i class="fas fa-tags"></i> Danh mục</button>
+            <button class="sidebar-link ${state.adminTab==='inventory'?'active':''}" onclick="state.adminTab='inventory';render()"><i class="fas fa-warehouse"></i> Kho hàng</button>
+            <div class="sidebar-section-label">Bán hàng & Khách hàng</div>
+            <button class="sidebar-link ${state.adminTab==='orders'?'active':''}" onclick="state.adminTab='orders';render()"><i class="fas fa-shopping-bag"></i> Đơn hàng</button>
+            <button class="sidebar-link ${state.adminTab==='users'?'active':''}" onclick="state.adminTab='users';render()"><i class="fas fa-users"></i> Người dùng</button>
+            <button class="sidebar-link ${state.adminTab==='reviews'?'active':''}" onclick="state.adminTab='reviews';render()"><i class="fas fa-star"></i> Đánh giá</button>
+        </div>
+        <div class="pt-3 border-top border-secondary border-opacity-25">
+            <button class="sidebar-link" onclick="go('home')"><i class="fas fa-store"></i> Xem cửa hàng</button>
+            <button class="sidebar-link text-warning" onclick="resetDemoData()"><i class="fas fa-rotate-left"></i> Reset dữ liệu Demo</button>
+            <button class="sidebar-link text-danger" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Đăng xuất</button>
+        </div>
+    </aside>
+    <div class="admin-main">
+        <header class="bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">Quản trị hệ thống</h5>
+            <span class="badge bg-primary rounded-pill px-3 py-2">${u.fullname} (${u.role})</span>
+        </header>
+        <main class="p-4">${bodyHtml}</main>
+    </div>`;
+}
+
+// Admin helpers
+function adminSaveBook(e) {
+    e.preventDefault();
+    const payload = {
+        title: document.getElementById("abTitle").value.trim(),
+        author: document.getElementById("abAuthor").value.trim() || "Nhiều tác giả",
+        category_id: Number(document.getElementById("abCat").value),
+        price: Number(document.getElementById("abPrice").value),
+        discount: Number(document.getElementById("abDisc").value || 0),
+        stock: Number(document.getElementById("abStock").value || 0),
+        link_images: document.getElementById("abImg").value.trim() || "https://firstnews.vn/upload/products/original/-1726817123.jpg"
+    };
+    if (state.adminEditBookId) {
+        const b = db.books.find(x => x.book_id === state.adminEditBookId);
+        if (b) Object.assign(b, payload);
+        state.adminEditBookId = null;
+        showToast("Đã cập nhật sách!");
+    } else {
+        const id = db.books.reduce((m,b)=>Math.max(m,b.book_id),0) + 1;
+        db.books.unshift({ book_id: id, description: "Đang cập nhật mô tả...", sold_quantity: 0, ...payload });
+        showToast("Đã thêm sách mới!");
+    }
+    saveDb(); render();
+}
+function adminDeleteBook(id) {
+    if (!confirm("Xóa sách này?")) return;
+    db.books = db.books.filter(b => b.book_id !== id);
+    saveDb(); showToast("Đã xóa sách!", "info"); render();
+}
+function adminAddCategory(e) {
+    e.preventDefault();
+    const id = db.categories.reduce((m,c)=>Math.max(m,c.category_id),0) + 1;
+    db.categories.push({ category_id: id, category_name: document.getElementById("newCatName").value.trim() });
+    saveDb(); showToast("Đã thêm danh mục!"); render();
+}
+function adminDeleteCategory(id) {
+    if (db.books.some(b => b.category_id === id)) return showToast("Không thể xóa danh mục đang có sách!", "danger");
+    db.categories = db.categories.filter(c => c.category_id !== id);
+    saveDb(); showToast("Đã xóa danh mục!", "info"); render();
+}
+function adminUpdateStock(bookId) {
+    const b = db.books.find(x => x.book_id === bookId);
+    if (!b) return;
+    b.stock = Math.max(0, Number(document.getElementById("inv_" + bookId).value || 0));
+    saveDb(); showToast(`Đã cập nhật tồn kho "${b.title}" = ${b.stock}!`); render();
+}
+function adminChangeOrderStatus(oid, newStatus) {
+    const o = db.orders.find(x => x.order_id === oid);
+    if (!o) return;
+    if (newStatus === "cancelled" && o.status !== "cancelled") {
+        cancelOrderAndRestock(oid);
+        showToast(`Đã hủy đơn #${oid} & hoàn kho tự động!`, "info");
+    } else {
+        o.status = newStatus; saveDb();
+        showToast(`Đã cập nhật đơn #${oid}!`);
+    }
+    render();
+}
+function adminToggleUser(uid) {
+    const x = db.users.find(u => u.user_id === uid);
+    if (!x) return;
+    x.status = x.status === "Active" ? "Inactive" : "Active";
+    saveDb(); showToast(`Đã ${x.status==='Active'?'kích hoạt':'tạm khóa'} tài khoản ${x.username}!`); render();
+}
+function adminDeleteReview(rid) {
+    db.reviews = db.reviews.filter(r => r.review_id !== rid);
+    saveDb(); showToast("Đã xóa đánh giá!", "info"); render();
+}
+
+// ===================== MAIN RENDER =====================
+function render() {
+    const root = document.getElementById("appRoot");
+    if (state.page === "admin") {
+        document.body.classList.add("admin-mode");
+        root.innerHTML = renderAdmin();
+        return;
+    }
+    document.body.classList.remove("admin-mode");
+    const pages = {
+        home: renderHome, detail: renderDetail, cart: renderCart, checkout: renderCheckout,
+        address_form: renderAddressForm, profile: renderProfile, orders: renderOrders,
+        order_detail: renderOrderDetail, wishlist: renderWishlist, login: renderLogin,
+        register: renderRegister, verify_otp: renderVerifyOtp
+    };
+    const content = (pages[state.page] || renderHome)();
+    root.innerHTML = `
+        ${renderNavbar()}
+        <main class="flex-fill"><div class="container py-4">${content}</div></main>
+        <footer class="store-footer">
+            <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small">
+                <div><i class="fas fa-book-open text-primary me-2"></i><strong>Book Store</strong> — Bản Demo độc lập (mở trực tiếp không cần cài server)</div>
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="resetDemoData()"><i class="fas fa-rotate-left me-1"></i>Reset dữ liệu Demo</button>
+                    <span class="text-secondary">© ${new Date().getFullYear()} Book Store</span>
+                </div>
+            </div>
+        </footer>`;
+    if (state.page === "verify_otp") initOtpTimers();
+}
+
+render();
+</script>
+</body>
+</html>

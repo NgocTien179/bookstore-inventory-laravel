@@ -82,7 +82,7 @@ body{
             <i class="fas fa-user"></i>
         </div>
 
-        <h4 class="mb-0">{{ $user->name }}</h4>
+        <h4 class="mb-0">{{ $user->fullname ?? $user->username }}</h4>
         <small>Khách hàng thành viên</small>
     </div>
 
@@ -125,7 +125,7 @@ body{
                 <div class="col-md-6">
                     <label>Họ tên</label>
                     <input name="fullname" class="form-control input"
-                           value="{{ $user->name }}">
+                           value="{{ $user->fullname }}">
                 </div>
 
                 <div class="col-md-6">

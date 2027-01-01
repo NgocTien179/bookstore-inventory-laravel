@@ -51,19 +51,22 @@ class AuthenticatedSessionController extends Controller
         if (!$user) {
             return back()->withErrors([
                 'login' => 'Tên đăng nhập hoặc email không tồn tại.'
-            ]);
+            ])->withInput($request->only('username'));
         }
 
         $is_valid = false;
+        $storedHash = (string) $user->password_hashed;
 
-        // 🔐 1. password Laravel (bcrypt)
-        if (Hash::check($request->password, $user->password_hashed)) {
-            $is_valid = true;
+        // 🔐 1. password Laravel (bcrypt / argon)
+        if (str_starts_with($storedHash, '$2y$') || str_starts_with($storedHash, '$2b$') || str_starts_with($storedHash, '$argon')) {
+            if (Hash::check($request->password, $storedHash)) {
+                $is_valid = true;
+            }
         }
-        elseif (md5($request->password) === $user->password_hashed) {
+        // 🔐 2. password cũ (MD5) -> tự động nâng cấp sang bcrypt
+        elseif (md5($request->password) === $storedHash) {
             $is_valid = true;
 
-            // upgrade password
             $user->password_hashed = Hash::make($request->password);
             $user->save();
         }
@@ -72,14 +75,14 @@ class AuthenticatedSessionController extends Controller
         if (!$is_valid) {
             return back()->withErrors([
                 'login' => 'Mật khẩu không đúng.'
-            ]);
+            ])->withInput($request->only('username'));
         }
 
         // ❌ tài khoản bị khóa
-        if ($user->status !== 'Active') {
+        if (strtolower((string) $user->status) !== 'active') {
             return back()->withErrors([
                 'login' => 'Tài khoản bị khóa hoặc chưa kích hoạt.'
-            ]);
+            ])->withInput($request->only('username'));
         }
 
         // ✅ đăng nhập

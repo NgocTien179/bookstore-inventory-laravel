@@ -25,9 +25,15 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
+        $request->validate([
+            'fullname' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:20',
+        ]);
+
         // check email trùng (giống code gốc)
         $check = User::where('email', $request->email)
-            ->where('id', '!=', $user->id)
+            ->where('user_id', '!=', $user->user_id)
             ->first();
 
         if ($check) {
@@ -35,7 +41,7 @@ class ProfileController extends Controller
         }
 
         $user->update([
-            'name' => $request->fullname,
+            'fullname' => $request->fullname,
             'email' => $request->email,
             'phone' => $request->phone,
         ]);
@@ -48,9 +54,17 @@ class ProfileController extends Controller
     public function changePassword(Request $request)
     {
         $user = Auth::user();
+        $storedHash = (string) $user->password_hashed;
+
+        $isValidCurrent = false;
+        if (str_starts_with($storedHash, '$2y$') || str_starts_with($storedHash, '$2b$') || str_starts_with($storedHash, '$argon')) {
+            $isValidCurrent = Hash::check($request->current_password, $storedHash);
+        } elseif (md5((string) $request->current_password) === $storedHash) {
+            $isValidCurrent = true;
+        }
 
         // check mật khẩu cũ
-        if (!Hash::check($request->current_password, $user->password)) {
+        if (!$isValidCurrent) {
             return back()->with('error', 'Mật khẩu hiện tại bạn nhập không đúng');
         }
 
@@ -60,12 +74,12 @@ class ProfileController extends Controller
         }
 
         // check độ dài
-        if (strlen($request->new_password) < 6) {
+        if (strlen((string) $request->new_password) < 6) {
             return back()->with('error', 'Mật khẩu mới phải từ 6 ký tự trở lên');
         }
 
         $user->update([
-            'password' => Hash::make($request->new_password)
+            'password_hashed' => Hash::make($request->new_password)
         ]);
 
         return redirect('/profile?tab=password')

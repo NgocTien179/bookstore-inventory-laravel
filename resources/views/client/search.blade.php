@@ -66,7 +66,7 @@
 
                             {{-- wishlist --}}
                             @auth
-                                <a href="{{ url('client/wishlist/add?book_id='.$book->book_id) }}"
+                                <a href="{{ route('wishlist.toggle', ['book_id' => $book->book_id]) }}"
                                    class="wishlist-btn-fast">
                                     <i class="far fa-heart"></i>
                                 </a>
@@ -113,17 +113,10 @@
                                         {{ $book->sold_quantity }}
                                     </small>
 
-                                    @auth
-                                        <a href="{{ url('/books/'.$book->book_id) }}"
-                                           class="btn btn-sm btn-outline-primary rounded-pill">
-                                            Chi tiết
-                                        </a>
-                                    @else
-                                        <a href="{{ route('login') }}"
-                                           class="btn btn-sm btn-outline-primary rounded-pill">
-                                            Chi tiết
-                                        </a>
-                                    @endauth
+                                    <a href="{{ url('/books/'.$book->book_id) }}"
+                                       class="btn btn-sm btn-outline-primary rounded-pill">
+                                        Chi tiết
+                                    </a>
 
                                 </div>
                             </div>
@@ -160,9 +153,7 @@
 
             </div>
 
-            <div class="mt-3">
-                {{ $books->links() }}
-            </div>
+            {{ $books->links('vendor.pagination.bookstore') }}
 
         @else
             <div class="text-center py-5">
